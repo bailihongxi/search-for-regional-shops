@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段一测试 - 基础框架</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending {
+            background: #f5f5f7;
+        }
+        .test-item.pass {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+        }
+        .test-item.fail {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+        }
+        .test-name {
+            font-size: 14px;
+        }
+        .test-result {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .summary.fail {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover {
+            background: #0077ed;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段一测试：基础框架</div>
+        <div id="test-list">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. 页面正常加载，无JS报错</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. 左侧导航栏配置正确，4个菜单项</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. 四个页面都已配置</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. 默认显示首页</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. switchPage 能正常切换页面</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. App 对象方法完整（init/switchPage）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. UI 工具完整（toast/modal/confirm/closeModal）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. 四个页面模块都存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. DB 和 BaiduMap 占位对象存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. Toast和弹窗组件能正常工作</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+    </div>
+
+    <script>
+        // 加载主应用的JS文件来测试
+        const scripts = [
+            '../js/utils/ui.js',
+            '../js/db.js',
+            '../js/map.js',
+            '../js/pages/home.js',
+            '../js/pages/map-page.js',
+            '../js/pages/data.js',
+            '../js/pages/settings.js',
+            '../js/app.js'
+        ];
+
+        let loaded = 0;
+        scripts.forEach(src => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = () => {
+                loaded++;
+                console.log('加载成功:', src);
+            };
+            script.onerror = () => {
+                console.error('加载失败:', src);
+            };
+            document.head.appendChild(script);
+        });
+
+        const results = {};
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 10) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        function runTests() {
+            console.log('开始运行阶段一测试...');
+
+            // 测试1: 关键对象存在
+            setTimeout(() => {
+                try {
+                    const hasApp = typeof App !== 'undefined';
+                    const hasUI = typeof UI !== 'undefined';
+                    setTestResult(1, hasApp && hasUI, hasApp ? 'App对象存在' : 'App对象不存在');
+                } catch (e) {
+                    setTestResult(1, false, e.message);
+                }
+            }, 800);
+
+            // 测试2: 导航配置
+            setTimeout(() => {
+                try {
+                    const hasPages = App && App.pages && App.pages.length === 4;
+                    setTestResult(2, hasPages, hasPages ? `4个页面: ${App.pages.join(', ')}` : '页面配置不正确');
+                } catch (e) {
+                    setTestResult(2, false, e.message);
+                }
+            }, 900);
+
+            // 测试3: 四个页面都配置了
+            setTimeout(() => {
+                try {
+                    const expected = ['home', 'map', 'data', 'settings'];
+                    const allExist = expected.every(p => App.pages.includes(p));
+                    setTestResult(3, allExist, allExist ? '四个页面都配置了' : '缺少页面');
+                } catch (e) {
+                    setTestResult(3, false, e.message);
+                }
+            }, 1000);
+
+            // 测试4: 默认页面
+            setTimeout(() => {
+                try {
+                    const isHome = App.currentPage === 'home';
+                    setTestResult(4, isHome, isHome ? '默认首页' : `当前页: ${App.currentPage}`);
+                } catch (e) {
+                    setTestResult(4, false, e.message);
+                }
+            }, 1100);
+
+            // 测试5: 页面切换
+            setTimeout(() => {
+                try {
+                    const hasMethod = typeof App.switchPage === 'function';
+                    if (hasMethod) {
+                        App.switchPage('map');
+                        const switched = App.currentPage === 'map';
+                        App.switchPage('home');
+                        setTestResult(5, switched, switched ? '能正常切换页面' : '切换失败');
+                    } else {
+                        setTestResult(5, false, 'switchPage 方法不存在');
+                    }
+                } catch (e) {
+                    setTestResult(5, false, e.message);
+                }
+            }, 1200);
+
+            // 测试6: App 方法完整
+            setTimeout(() => {
+                try {
+                    const hasMethods = typeof App.switchPage === 'function' && 
+                                      typeof App.init === 'function' &&
+                                      typeof App.initNavigation === 'function' &&
+                                      typeof App.initShortcuts === 'function';
+                    setTestResult(6, hasMethods, hasMethods ? 'App方法完整' : '缺少方法');
+                } catch (e) {
+                    setTestResult(6, false, e.message);
+                }
+            }, 1300);
+
+            // 测试7: UI 工具
+            setTimeout(() => {
+                try {
+                    const hasUI = typeof UI !== 'undefined' &&
+                                  typeof UI.toast === 'function' &&
+                                  typeof UI.modal === 'function' &&
+                                  typeof UI.confirm === 'function' &&
+                                  typeof UI.closeModal === 'function';
+                    setTestResult(7, hasUI, hasUI ? 'UI工具完整' : '缺少UI方法');
+                } catch (e) {
+                    setTestResult(7, false, e.message);
+                }
+            }, 1400);
+
+            // 测试8: 页面模块
+            setTimeout(() => {
+                try {
+                    const hasAll = typeof HomePage !== 'undefined' &&
+                                   typeof MapPage !== 'undefined' &&
+                                   typeof DataPage !== 'undefined' &&
+                                   typeof SettingsPage !== 'undefined';
+                    setTestResult(8, hasAll, hasAll ? '四个页面模块都存在' : '缺少页面模块');
+                } catch (e) {
+                    setTestResult(8, false, e.message);
+                }
+            }, 1500);
+
+            // 测试9: DB 和 Map 对象
+            setTimeout(() => {
+                try {
+                    const hasDB = typeof DB !== 'undefined' && typeof DB.init === 'function';
+                    const hasMap = typeof BaiduMap !== 'undefined' && typeof BaiduMap.init === 'function';
+                    setTestResult(9, hasDB && hasMap, hasDB && hasMap ? 'DB和Map对象都存在' : '缺少对象');
+                } catch (e) {
+                    setTestResult(9, false, e.message);
+                }
+            }, 1600);
+
+            // 测试10: UI组件能工作
+            setTimeout(() => {
+                try {
+                    // 创建测试DOM
+                    const overlay = document.createElement('div');
+                    overlay.id = 'modal-overlay';
+                    overlay.innerHTML = `
+                        <div class="modal" id="modal">
+                            <div class="modal-header"><h3 id="modal-title">测试</h3></div>
+                            <div class="modal-body" id="modal-body"></div>
+                            <div class="modal-footer" id="modal-footer"></div>
+                        </div>
+                    `;
+                    const toast = document.createElement('div');
+                    toast.id = 'toast';
+                    document.body.appendChild(overlay);
+                    document.body.appendChild(toast);
+
+                    // 测试toast
+                    UI.toast('测试toast', 'success', 1000);
+                    const toastShowed = document.getElementById('toast').classList.contains('show');
+
+                    // 测试modal
+                    UI.modal('测试', '<p>测试内容</p>', [{ text: '关闭', type: 'primary' }]);
+                    const modalShowed = document.getElementById('modal-overlay').classList.contains('show');
+                    UI.closeModal();
+                    const modalClosed = !document.getElementById('modal-overlay').classList.contains('show');
+
+                    // 清理
+                    overlay.remove();
+                    toast.remove();
+
+                    setTestResult(10, toastShowed && modalShowed && modalClosed, 
+                        'Toast和弹窗都能正常工作');
+                } catch (e) {
+                    setTestResult(10, false, e.message);
+                }
+            }, 1700);
+        }
+    </script>
+</body>
+</html>

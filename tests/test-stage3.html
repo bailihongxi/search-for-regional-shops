@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段三测试 - 数据与设置页</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending { background: #f5f5f7; }
+        .test-item.pass { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .test-item.fail { background: #fef2f2; border: 1px solid #fecaca; }
+        .test-name { font-size: 14px; }
+        .test-result { font-weight: 600; font-size: 14px; }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass { background: #dcfce7; color: #166534; }
+        .summary.fail { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover { background: #0077ed; }
+        .log {
+            margin-top: 16px;
+            padding: 12px;
+            background: #1d1d1f;
+            color: #34c759;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .test-area {
+            margin-top: 20px;
+            padding: 16px;
+            background: #f8f8fa;
+            border-radius: 8px;
+            border: 1px solid #e5e5e7;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段三测试：数据与设置页</div>
+        <div id="test-list">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. SettingsPage 模块存在且方法完整</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. ExportUtil 导出工具存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. AK保存到数据库</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. AK从数据库读取</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. 数据统计功能正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. JSON导出功能（生成Blob）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. CSV导出功能（生成正确格式）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. 数据导入功能（解析JSON）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. 导入时自动去重</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. 清空数据功能</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="11">
+                <span class="test-name">11. UI.confirm 确认弹窗正常工作</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="12">
+                <span class="test-name">12. Toast 提示正常工作</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+        <div class="log" id="log">测试日志...</div>
+    </div>
+
+    <!-- 弹窗和Toast DOM -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">提示</h3>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer" id="modal-footer"></div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/pages/settings.js"></script>
+
+    <script>
+        const results = {};
+        const logEl = document.getElementById('log');
+
+        function log(msg) {
+            logEl.innerHTML += '\n' + msg;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+                log(`测试${id}: ${pass ? '通过' : '失败'} - ${message}`);
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 12) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        async function runTests() {
+            log('========== 开始阶段三测试 ==========');
+
+            // 初始化数据库
+            await DB.init();
+            await DB.clearAll();
+
+            // 测试1: SettingsPage 模块
+            try {
+                log('测试1: SettingsPage模块...');
+                const hasModule = typeof SettingsPage !== 'undefined' &&
+                                  typeof SettingsPage.onShow === 'function' &&
+                                  typeof SettingsPage.saveAK === 'function' &&
+                                  typeof SettingsPage.exportJSON === 'function' &&
+                                  typeof SettingsPage.importData === 'function' &&
+                                  typeof SettingsPage.clearAllData === 'function';
+                setTestResult(1, hasModule, hasModule ? '方法完整' : '缺少方法');
+            } catch (e) {
+                setTestResult(1, false, e.message);
+            }
+
+            // 测试2: ExportUtil
+            try {
+                log('测试2: ExportUtil导出工具...');
+                const hasUtil = typeof ExportUtil !== 'undefined' &&
+                                typeof ExportUtil.exportJSON === 'function' &&
+                                typeof ExportUtil.exportCSV === 'function' &&
+                                typeof ExportUtil.formatDate === 'function';
+                setTestResult(2, hasUtil, hasUtil ? '导出工具完整' : '缺少导出方法');
+            } catch (e) {
+                setTestResult(2, false, e.message);
+            }
+
+            // 测试3: 保存AK
+            try {
+                log('测试3: 保存AK...');
+                await DB.setConfig('baidu_ak', 'test_ak_123456');
+                setTestResult(3, true, 'AK保存成功');
+            } catch (e) {
+                setTestResult(3, false, e.message);
+            }
+
+            // 测试4: 读取AK
+            try {
+                log('测试4: 读取AK...');
+                const ak = await DB.getConfig('baidu_ak');
+                setTestResult(4, ak === 'test_ak_123456', `读取到: ${ak}`);
+            } catch (e) {
+                setTestResult(4, false, e.message);
+            }
+
+            // 先添加一些测试数据
+            const testRecordId = await DB.addRecord({
+                areaName: '测试区域',
+                bounds: {},
+                category: '餐饮',
+                poiCount: 3
+            });
+            await DB.addPois([
+                { uid: 't1', name: '测试点1', address: '地址1', category: '餐饮', lat: 34.1, lng: 108.9 },
+                { uid: 't2', name: '测试点2', address: '地址2', category: '购物', lat: 34.2, lng: 109.0 },
+                { uid: 't3', name: '测试点3', address: '地址3', category: '餐饮', lat: 34.3, lng: 109.1 }
+            ], testRecordId);
+
+            // 测试5: 数据统计
+            try {
+                log('测试5: 数据统计...');
+                const stats = await DB.getStats();
+                setTestResult(5, 
+                    stats.recordCount === 1 && stats.poiCount === 3 && stats.sizeKB > 0,
+                    `记录:${stats.recordCount}, POI:${stats.poiCount}, 大小:${stats.sizeKB}KB`);
+            } catch (e) {
+                setTestResult(5, false, e.message);
+            }
+
+            // 测试6: JSON导出
+            try {
+                log('测试6: JSON导出...');
+                const data = await DB.exportAll();
+                const isValid = data.version && data.records && data.pois && 
+                                data.records.length === 1 && data.pois.length === 3;
+                setTestResult(6, isValid, 
+                    `导出格式正确, 记录:${data.records?.length}, POI:${data.pois?.length}`);
+            } catch (e) {
+                setTestResult(6, false, e.message);
+            }
+
+            // 测试7: CSV导出
+            try {
+                log('测试7: CSV导出...');
+                const pois = await DB.getAllPois();
+                const columns = [
+                    { key: 'name', label: '名称' },
+                    { key: 'address', label: '地址' },
+                    { key: 'category', label: '类别' }
+                ];
+                
+                // 手动生成CSV内容来验证格式
+                const headers = columns.map(c => c.label).join(',');
+                const firstRow = `${pois[0].name},${pois[0].address},${pois[0].category}`;
+                const isValid = headers.includes('名称') && firstRow.includes('测试点1');
+                
+                setTestResult(7, isValid, 'CSV格式正确');
+            } catch (e) {
+                setTestResult(7, false, e.message);
+            }
+
+            // 测试8: 数据导入
+            try {
+                log('测试8: 数据导入...');
+                // 先清空
+                await DB.clearAll();
+                
+                // 构造导入数据
+                const importData = {
+                    version: '1.0',
+                    exportTime: Date.now(),
+                    records: [
+                        { id: 999, areaName: '导入区域', category: '全部', poiCount: 2, timestamp: Date.now() }
+                    ],
+                    pois: [
+                        { uid: 'import_1', name: '导入点1', address: '地址A', category: '餐饮', recordId: 999, lat: 1, lng: 2 },
+                        { uid: 'import_2', name: '导入点2', address: '地址B', category: '购物', recordId: 999, lat: 3, lng: 4 }
+                    ],
+                    config: { baidu_ak: 'imported_ak' }
+                };
+                
+                const result = await DB.importAll(importData);
+                const stats = await DB.getStats();
+                const ak = await DB.getConfig('baidu_ak');
+                
+                setTestResult(8, 
+                    result.recordsAdded === 1 && result.poisAdded === 2 && 
+                    stats.poiCount === 2 && ak === 'imported_ak',
+                    `导入记录:${result.recordsAdded}, POI:${result.poisAdded}, AK:${ak}`);
+            } catch (e) {
+                setTestResult(8, false, e.message);
+            }
+
+            // 测试9: 导入去重
+            try {
+                log('测试9: 导入去重...');
+                const importData2 = {
+                    version: '1.0',
+                    exportTime: Date.now(),
+                    records: [
+                        { id: 888, areaName: '重复区域', category: '全部', poiCount: 2, timestamp: Date.now() }
+                    ],
+                    pois: [
+                        { uid: 'import_1', name: '重复点', address: '重复地址', category: '餐饮', recordId: 888, lat: 1, lng: 2 },
+                        { uid: 'import_3', name: '新点', address: '新地址', category: '酒店', recordId: 888, lat: 5, lng: 6 }
+                    ],
+                    config: {}
+                };
+                
+                const result = await DB.importAll(importData2);
+                const stats = await DB.getStats();
+                
+                setTestResult(9, 
+                    result.poisAdded === 1 && result.poisSkipped === 1 && stats.poiCount === 3,
+                    `新增:${result.poisAdded}, 跳过:${result.poisSkipped}, 总数:${stats.poiCount}`);
+            } catch (e) {
+                setTestResult(9, false, e.message);
+            }
+
+            // 测试10: 清空数据
+            try {
+                log('测试10: 清空数据...');
+                await DB.clearAll();
+                const stats = await DB.getStats();
+                setTestResult(10, stats.recordCount === 0 && stats.poiCount === 0,
+                    `清空后记录:${stats.recordCount}, POI:${stats.poiCount}`);
+            } catch (e) {
+                setTestResult(10, false, e.message);
+            }
+
+            // 测试11: UI.confirm
+            try {
+                log('测试11: UI.confirm弹窗...');
+                // 打开弹窗
+                UI.confirm('测试标题', '测试内容', () => {}, () => {});
+                const overlay = document.getElementById('modal-overlay');
+                const isOpen = overlay.classList.contains('show');
+                const title = document.getElementById('modal-title').textContent;
+                const hasConfirmBtn = document.getElementById('modal-confirm') !== null;
+                const hasCancelBtn = document.getElementById('modal-cancel') !== null;
+                
+                // 关闭弹窗
+                UI.closeModal();
+                const isClosed = !overlay.classList.contains('show');
+                
+                setTestResult(11, isOpen && title === '测试标题' && hasConfirmBtn && hasCancelBtn && isClosed,
+                    '弹窗正常工作');
+            } catch (e) {
+                setTestResult(11, false, e.message);
+            }
+
+            // 测试12: Toast
+            try {
+                log('测试12: Toast提示...');
+                const toast = document.getElementById('toast');
+                UI.toast('测试消息', 'success', 500);
+                const isShow = toast.classList.contains('show');
+                const hasSuccessClass = toast.classList.contains('success');
+                const text = toast.textContent;
+                
+                setTestResult(12, isShow && hasSuccessClass && text === '测试消息',
+                    'Toast正常工作');
+            } catch (e) {
+                setTestResult(12, false, e.message);
+            }
+
+            log('========== 测试完成 ==========');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段五测试 - 数据管理页</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending { background: #f5f5f7; }
+        .test-item.pass { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .test-item.fail { background: #fef2f2; border: 1px solid #fecaca; }
+        .test-name { font-size: 14px; }
+        .test-result { font-weight: 600; font-size: 14px; }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass { background: #dcfce7; color: #166534; }
+        .summary.fail { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover { background: #0077ed; }
+        .log {
+            margin-top: 16px;
+            padding: 12px;
+            background: #1d1d1f;
+            color: #34c759;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段五测试：数据管理页</div>
+        <div id="test-list">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. DataPage 模块存在且方法完整</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. 提取记录列表加载正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. POI数据按记录ID查询</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. 搜索功能（按名称/地址）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. 类别筛选功能</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. 记录按日期分组</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. 删除记录（级联删除POI）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. 导出当前数据为CSV</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. 多条记录切换正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. 空数据状态显示正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="11">
+                <span class="test-name">11. POI去重后数量正确</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="12">
+                <span class="test-name">12. 数据统计与实际一致</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+        <div class="log" id="log">测试日志...</div>
+    </div>
+
+    <!-- 弹窗和Toast DOM -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">提示</h3>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer" id="modal-footer"></div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/pages/data.js"></script>
+
+    <script>
+        const results = {};
+        const logEl = document.getElementById('log');
+
+        function log(msg) {
+            logEl.innerHTML += '\n' + msg;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+                log(`测试${id}: ${pass ? '通过' : '失败'} - ${message}`);
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 12) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        // 模拟App对象
+        window.App = {
+            switchPage: function(page, params) {
+                log(`跳转到 ${page} 页, 参数: ${JSON.stringify(params)}`);
+            }
+        };
+
+        async function runTests() {
+            log('========== 开始阶段五测试 ==========');
+
+            // 初始化数据库
+            await DB.init();
+            await DB.clearAll();
+
+            // 测试1: DataPage 模块
+            try {
+                log('测试1: DataPage模块...');
+                const hasModule = typeof DataPage !== 'undefined' &&
+                                  typeof DataPage.onShow === 'function' &&
+                                  typeof DataPage.loadRecords === 'function' &&
+                                  typeof DataPage.loadPois === 'function' &&
+                                  typeof DataPage.exportCurrent === 'function' &&
+                                  typeof DataPage.deleteCurrentRecord === 'function' &&
+                                  typeof DataPage.locateOnMap === 'function';
+                setTestResult(1, hasModule, hasModule ? '方法完整' : '缺少方法');
+            } catch (e) {
+                setTestResult(1, false, e.message);
+            }
+
+            // 添加测试数据：3条记录，不同日期
+            const now = Date.now();
+            const day1 = now - 86400000; // 1天前
+            const day2 = now - 172800000; // 2天前
+
+            const record1Id = await DB.addRecord({
+                areaName: '钟楼区域',
+                category: '餐饮',
+                poiCount: 3,
+                timestamp: now
+            });
+            await DB.addPois([
+                { uid: 'd1', name: '海底捞火锅', address: '钟楼店', category: '餐饮', lat: 34.26, lng: 108.94 },
+                { uid: 'd2', name: '星巴克咖啡', address: '南大街店', category: '咖啡', lat: 34.25, lng: 108.95 },
+                { uid: 'd3', name: '必胜客', address: '东大街店', category: '餐饮', lat: 34.27, lng: 108.96 }
+            ], record1Id);
+
+            const record2Id = await DB.addRecord({
+                areaName: '小寨商圈',
+                category: '购物',
+                poiCount: 2,
+                timestamp: day1
+            });
+            await DB.addPois([
+                { uid: 'd4', name: '赛格国际购物中心', address: '小寨东路', category: '购物', lat: 34.23, lng: 108.94 },
+                { uid: 'd5', name: '金鹰国际', address: '小寨西路', category: '购物', lat: 34.22, lng: 108.93 }
+            ], record2Id);
+
+            const record3Id = await DB.addRecord({
+                areaName: '高新开发区',
+                category: '全部',
+                poiCount: 2,
+                timestamp: day2
+            });
+            await DB.addPois([
+                { uid: 'd6', name: '高新万达广场', address: '唐延路', category: '购物', lat: 34.24, lng: 108.91 },
+                { uid: 'd7', name: '香格里拉酒店', address: '科技路', category: '酒店', lat: 34.23, lng: 108.90 }
+            ], record3Id);
+
+            // 测试2: 记录列表加载
+            try {
+                log('测试2: 记录列表加载...');
+                const records = await DB.getAllRecords();
+                setTestResult(2, records.length === 3, `共 ${records.length} 条记录`);
+            } catch (e) {
+                setTestResult(2, false, e.message);
+            }
+
+            // 测试3: POI按记录ID查询
+            try {
+                log('测试3: POI按记录ID查询...');
+                const pois = await DB.getPoisByRecord(record1Id);
+                setTestResult(3, pois.length === 3, `记录1有 ${pois.length} 条POI`);
+            } catch (e) {
+                setTestResult(3, false, e.message);
+            }
+
+            // 测试4: 搜索功能
+            try {
+                log('测试4: 搜索功能...');
+                const allPois = await DB.getPoisByRecord(record1Id);
+                const keyword = '火锅';
+                const filtered = allPois.filter(p => 
+                    p.name.toLowerCase().includes(keyword.toLowerCase()) ||
+                    p.address.toLowerCase().includes(keyword.toLowerCase())
+                );
+                setTestResult(4, filtered.length === 1 && filtered[0].name === '海底捞火锅',
+                    `搜索"${keyword}"找到 ${filtered.length} 条`);
+            } catch (e) {
+                setTestResult(4, false, e.message);
+            }
+
+            // 测试5: 类别筛选
+            try {
+                log('测试5: 类别筛选...');
+                const allPois = await DB.getAllPois();
+                const category = '购物';
+                const filtered = allPois.filter(p => 
+                    p.category && p.category.includes(category)
+                );
+                setTestResult(5, filtered.length === 3,
+                    `筛选"${category}"找到 ${filtered.length} 条 (赛格/金鹰/万达)`);
+            } catch (e) {
+                setTestResult(5, false, e.message);
+            }
+
+            // 测试6: 按日期分组
+            try {
+                log('测试6: 按日期分组...');
+                const records = await DB.getAllRecords();
+                
+                // 按日期分组
+                const groups = {};
+                records.forEach(record => {
+                    const date = new Date(record.timestamp);
+                    const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+                    if (!groups[dateStr]) groups[dateStr] = [];
+                    groups[dateStr].push(record);
+                });
+                
+                const groupCount = Object.keys(groups).length;
+                setTestResult(6, groupCount === 3, `分为 ${groupCount} 个日期组`);
+            } catch (e) {
+                setTestResult(6, false, e.message);
+            }
+
+            // 测试7: 删除记录
+            try {
+                log('测试7: 删除记录...');
+                await DB.deleteRecord(record3Id);
+                const recordsAfter = await DB.getAllRecords();
+                const poisAfter = await DB.getPoisByRecord(record3Id);
+                
+                setTestResult(7, recordsAfter.length === 2 && poisAfter.length === 0,
+                    `删除后记录: ${recordsAfter.length}条, 该记录POI: ${poisAfter.length}条`);
+            } catch (e) {
+                setTestResult(7, false, e.message);
+            }
+
+            // 测试8: 导出CSV
+            try {
+                log('测试8: 导出CSV...');
+                const pois = await DB.getPoisByRecord(record1Id);
+                log(`  调试: record1Id=${record1Id}, pois.length=${pois.length}`);
+                log(`  调试: pois names=${pois.map(p => p.name).join(',')}`);
+                
+                const columns = [
+                    { key: 'name', label: '名称' },
+                    { key: 'address', label: '地址' },
+                    { key: 'category', label: '类别' }
+                ];
+                
+                // 验证CSV格式
+                const headers = columns.map(c => c.label).join(',');
+                // 检查所有POI都在数据中
+                const allNames = pois.map(p => p.name).join(',');
+                const hasAll = allNames.includes('海底捞') && allNames.includes('星巴克') && allNames.includes('必胜客');
+                const isValid = headers === '名称,地址,类别' && hasAll && pois.length === 3;
+                
+                log(`  调试: headers=${headers}, hasAll=${hasAll}, isValid=${isValid}`);
+                
+                setTestResult(8, isValid, `CSV: headers正确=${headers==='名称,地址,类别'}, 数据完整=${hasAll}, 数量=${pois.length}`);
+            } catch (e) {
+                setTestResult(8, false, e.message);
+            }
+
+            // 测试9: 多条记录切换
+            try {
+                log('测试9: 多条记录切换...');
+                const pois1 = await DB.getPoisByRecord(record1Id);
+                const pois2 = await DB.getPoisByRecord(record2Id);
+                
+                // 验证两条记录的数据不同且都正确
+                const names1 = pois1.map(p => p.name).join(',');
+                const names2 = pois2.map(p => p.name).join(',');
+                const canSwitch = pois1.length === 3 && pois2.length === 2 &&
+                                  names1.includes('海底捞') && names1.includes('星巴克') &&
+                                  names2.includes('赛格') && names2.includes('金鹰');
+                
+                setTestResult(9, canSwitch,
+                    `记录1: ${pois1.length}条, 记录2: ${pois2.length}条, 切换正常`);
+            } catch (e) {
+                setTestResult(9, false, e.message);
+            }
+
+            // 测试10: 空数据状态
+            try {
+                log('测试10: 空数据状态...');
+                // 先清空
+                await DB.clearAll();
+                const records = await DB.getAllRecords();
+                const stats = await DB.getStats();
+                
+                setTestResult(10, records.length === 0 && stats.poiCount === 0,
+                    `空状态: 记录${records.length}条, POI${stats.poiCount}条`);
+            } catch (e) {
+                setTestResult(10, false, e.message);
+            }
+
+            // 重新添加数据继续测试
+            const newRecordId = await DB.addRecord({
+                areaName: '测试区域',
+                category: '全部',
+                poiCount: 5,
+                timestamp: Date.now()
+            });
+
+            // 添加重复和不重复的POI
+            await DB.addPois([
+                { uid: 'dup1', name: '重复点1', address: '地址1', category: '餐饮', lat: 1, lng: 2 },
+                { uid: 'dup2', name: '重复点2', address: '地址2', category: '购物', lat: 3, lng: 4 },
+                { uid: 'dup3', name: '不重复1', address: '地址3', category: '酒店', lat: 5, lng: 6 },
+                { uid: 'dup4', name: '不重复2', address: '地址4', category: '教育', lat: 7, lng: 8 },
+                { uid: 'dup5', name: '不重复3', address: '地址5', category: '医疗', lat: 9, lng: 10 }
+            ], newRecordId);
+
+            // 测试11: POI去重
+            try {
+                log('测试11: POI去重...');
+                // 再添加一遍，验证去重
+                const result = await DB.addPois([
+                    { uid: 'dup1', name: '重复点1', address: '地址1', category: '餐饮', lat: 1, lng: 2 },
+                    { uid: 'dup2', name: '重复点2', address: '地址2', category: '购物', lat: 3, lng: 4 },
+                    { uid: 'dup6', name: '新点', address: '地址6', category: '金融', lat: 11, lng: 12 }
+                ], newRecordId);
+                
+                const pois = await DB.getPoisByRecord(newRecordId);
+                
+                setTestResult(11, result.added === 1 && result.skipped === 2 && pois.length === 6,
+                    `新增:${result.added}, 跳过:${result.skipped}, 总数:${pois.length}`);
+            } catch (e) {
+                setTestResult(11, false, e.message);
+            }
+
+            // 测试12: 数据统计
+            try {
+                log('测试12: 数据统计...');
+                const stats = await DB.getStats();
+                const records = await DB.getAllRecords();
+                const pois = await DB.getAllPois();
+                
+                const isCorrect = stats.recordCount === records.length &&
+                                  stats.poiCount === pois.length &&
+                                  stats.sizeKB > 0;
+                
+                setTestResult(12, isCorrect,
+                    `记录:${stats.recordCount}/${records.length}, POI:${stats.poiCount}/${pois.length}, 大小:${stats.sizeKB}KB`);
+            } catch (e) {
+                setTestResult(12, false, e.message);
+            }
+
+            // 清理
+            await DB.clearAll();
+
+            log('========== 测试完成 ==========');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地图POI提取工具</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 左侧导航栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">🗺️</div>
+                <h1 class="app-title">POI提取工具</h1>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item active" data-page="home">
+                    <span class="nav-icon">🏠</span>
+                    <span class="nav-text">首页总览</span>
+                </div>
+                <div class="nav-item" data-page="map">
+                    <span class="nav-icon">🗺️</span>
+                    <span class="nav-text">地图提取</span>
+                </div>
+                <div class="nav-item" data-page="data">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-text">数据管理</span>
+                </div>
+                <div class="nav-item" data-page="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">数据与设置</span>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- 右侧内容区 -->
+        <main class="content">
+            <!-- 首页 -->
+            <div class="page page-home active" id="page-home">
+                <div class="page-header">
+                    <h2>首页总览</h2>
+                </div>
+                <div class="page-body">
+                    <div style="max-width: 800px; margin: 0 auto;">
+                        <!-- 欢迎语 -->
+                        <div style="margin-bottom: 24px;">
+                            <h2 style="font-size: 24px; font-weight: 600; color: #1d1d1f; margin-bottom: 8px;">欢迎使用 POI 提取工具</h2>
+                            <p style="font-size: 14px; color: #86868b;">在地图上画框，一键提取区域内的兴趣点数据</p>
+                        </div>
+
+                        <!-- 状态卡片 -->
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+                            <div class="card">
+                                <div style="font-size: 13px; color: #86868b; margin-bottom: 8px;">百度地图</div>
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                    <span id="home-map-status-icon" style="font-size: 24px;">⏳</span>
+                                    <span id="home-map-status-text" style="font-size: 20px; font-weight: 600; color: #1d1d1f;">检查中</span>
+                                </div>
+                                <div id="home-map-status-desc" style="font-size: 12px; color: #86868b;">正在检查AK配置...</div>
+                            </div>
+                            <div class="card">
+                                <div style="font-size: 13px; color: #86868b; margin-bottom: 8px;">POI 总数</div>
+                                <div style="font-size: 32px; font-weight: 600; color: #1d1d1f; margin-bottom: 4px;" id="home-poi-count">0</div>
+                                <div style="font-size: 12px; color: #86868b;" id="home-record-count">共 0 次提取</div>
+                            </div>
+                            <div class="card">
+                                <div style="font-size: 13px; color: #86868b; margin-bottom: 8px;">本地存储</div>
+                                <div style="font-size: 24px; font-weight: 600; color: #1d1d1f; margin-bottom: 4px;" id="home-storage-size">0 KB</div>
+                                <div style="font-size: 12px; color: #86868b;">数据保存在浏览器本地</div>
+                            </div>
+                        </div>
+
+                        <!-- 快捷操作 -->
+                        <div style="display: flex; gap: 12px; margin-bottom: 24px;">
+                            <button class="btn btn-primary btn-large" style="flex: 1;" onclick="App.switchPage('map')">
+                                🗺️ 开始提取
+                            </button>
+                            <button class="btn btn-secondary btn-large" style="flex: 1;" onclick="App.switchPage('data')">
+                                📋 查看数据
+                            </button>
+                        </div>
+
+                        <!-- 最近提取记录 -->
+                        <div class="card">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                <h3 style="font-size: 16px; font-weight: 600; color: #1d1d1f;">最近提取</h3>
+                                <a href="javascript:void(0)" style="font-size: 13px; color: #0071e3; text-decoration: none;" onclick="App.switchPage('data')">查看全部 →</a>
+                            </div>
+                            <div id="home-recent-list">
+                                <!-- 最近提取列表 -->
+                            </div>
+                            <div id="home-empty-tip" style="text-align: center; padding: 30px 0; color: #86868b; display: none;">
+                                <div style="font-size: 32px; margin-bottom: 8px;">📭</div>
+                                <div style="font-size: 14px;">暂无提取记录</div>
+                                <div style="font-size: 13px; margin-top: 4px;">点击上方"开始提取"按钮开始使用</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 地图提取页 -->
+            <div class="page page-map" id="page-map">
+                <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>地图提取</h2>
+                    <div class="flex gap-8">
+                        <select class="select" id="map-category" style="width: 140px;">
+                            <option value="all">全部类别</option>
+                            <option value="餐饮">餐饮</option>
+                            <option value="酒店">酒店</option>
+                            <option value="购物">购物</option>
+                            <option value="生活服务">生活服务</option>
+                            <option value="交通设施">交通设施</option>
+                            <option value="教育">教育</option>
+                            <option value="医疗">医疗</option>
+                            <option value="金融">金融</option>
+                            <option value="房地产">房地产</option>
+                        </select>
+                        <button class="btn btn-secondary" id="map-draw-btn">✏️ 画框</button>
+                        <button class="btn btn-primary" id="map-extract-btn">🔍 提取POI</button>
+                        <button class="btn btn-secondary" id="map-clear-btn">🗑️ 清除</button>
+                    </div>
+                </div>
+                <div class="page-body" style="padding: 0; position: relative;">
+                    <div id="baidu-map" style="width: 100%; height: 100%;"></div>
+                    <!-- 底部状态栏 -->
+                    <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.95); border-top: 1px solid #e5e5e7; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #424245;">
+                        <div id="map-status-bounds">选框范围：未选择</div>
+                        <div id="map-status-count">已提取：0 条</div>
+                    </div>
+                    <!-- 未配置AK提示 -->
+                    <div id="map-no-ak-tip" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); text-align: center; display: none;">
+                        <div style="font-size: 40px; margin-bottom: 12px;">⚠️</div>
+                        <div style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #1d1d1f;">请先配置百度地图AK</div>
+                        <div style="font-size: 13px; color: #86868b; margin-bottom: 16px;">前往设置页配置后即可使用地图提取功能</div>
+                        <button class="btn btn-primary" onclick="App.switchPage('settings')">去配置</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据管理页 -->
+            <div class="page page-data" id="page-data">
+                <div class="page-header">
+                    <h2>数据管理</h2>
+                </div>
+                <div class="page-body" style="display: flex; flex-direction: column; height: 100%;">
+                    <!-- 顶部工具栏 -->
+                    <div style="padding: 12px 20px; border-bottom: 1px solid #e5e5e7; display: flex; gap: 12px; align-items: center; flex-shrink: 0;">
+                        <div class="input-wrapper" style="flex: 1; max-width: 300px;">
+                            <input type="text" class="input" id="data-search" placeholder="搜索POI名称或地址...">
+                        </div>
+                        <select class="select" id="data-category-filter" style="width: 140px;">
+                            <option value="all">全部类别</option>
+                            <option value="餐饮">餐饮</option>
+                            <option value="酒店">酒店</option>
+                            <option value="购物">购物</option>
+                            <option value="生活服务">生活服务</option>
+                            <option value="交通设施">交通设施</option>
+                            <option value="教育">教育</option>
+                            <option value="医疗">医疗</option>
+                            <option value="金融">金融</option>
+                            <option value="房地产">房地产</option>
+                        </select>
+                        <div style="flex: 1;"></div>
+                        <button class="btn btn-secondary" id="data-export-btn">📥 导出当前</button>
+                        <button class="btn btn-danger" id="data-delete-btn">🗑️ 删除记录</button>
+                    </div>
+                    
+                    <!-- 主体内容：左侧历史 + 右侧表格 -->
+                    <div style="flex: 1; display: flex; overflow: hidden;">
+                        <!-- 左侧：提取历史 -->
+                        <div style="width: 260px; border-right: 1px solid #e5e5e7; overflow-y: auto; flex-shrink: 0;">
+                            <div style="padding: 12px 16px; font-size: 13px; font-weight: 600; color: #86868b; border-bottom: 1px solid #f0f0f2;">
+                                提取历史
+                            </div>
+                            <div id="data-record-list">
+                                <!-- 历史记录列表 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 右侧：POI表格 -->
+                        <div style="flex: 1; overflow: auto;">
+                            <table class="table" id="data-poi-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 40px;">#</th>
+                                        <th>名称</th>
+                                        <th>地址</th>
+                                        <th style="width: 100px;">类别</th>
+                                        <th style="width: 120px;">坐标</th>
+                                        <th style="width: 80px;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="data-poi-tbody">
+                                    <!-- POI数据行 -->
+                                </tbody>
+                            </table>
+                            <div id="data-empty" style="text-align: center; padding: 60px 20px; color: #86868b; display: none;">
+                                <div style="font-size: 48px; margin-bottom: 12px;">📭</div>
+                                <div>暂无数据</div>
+                                <div style="font-size: 13px; margin-top: 8px;">选择左侧记录或前往地图页提取</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 设置页 -->
+            <div class="page page-settings" id="page-settings">
+                <div class="page-header">
+                    <h2>数据与设置</h2>
+                </div>
+                <div class="page-body">
+                    <div style="max-width: 600px; margin: 0 auto;">
+                        <!-- 百度地图配置 -->
+                        <div class="card mb-24">
+                            <h3 style="font-size: 16px; margin-bottom: 16px; color: #1d1d1f;">百度地图配置</h3>
+                            <div class="input-group">
+                                <label class="input-label">百度地图 AK（密钥）</label>
+                                <div class="input-wrapper">
+                                    <input type="password" class="input" id="settings-ak" placeholder="请输入百度地图AK">
+                                    <span class="input-icon" id="settings-ak-toggle">👁️</span>
+                                </div>
+                                <p style="font-size: 12px; color: #86868b; margin-top: 8px; line-height: 1.5;">
+                                    请前往 <a href="https://lbsyun.baidu.com/" target="_blank" style="color: #0071e3;">百度地图开放平台</a> 申请浏览器端AK
+                                </p>
+                            </div>
+                            <div class="flex gap-8">
+                                <button class="btn btn-primary" id="settings-save-ak">保存AK</button>
+                                <button class="btn btn-secondary" id="settings-test-ak">测试连接</button>
+                            </div>
+                            <div id="settings-ak-status" style="margin-top: 12px; font-size: 13px;"></div>
+                        </div>
+
+                        <!-- 数据管理 -->
+                        <div class="card mb-24">
+                            <h3 style="font-size: 16px; margin-bottom: 16px; color: #1d1d1f;">数据管理</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+                                <div style="background: #f5f5f7; padding: 12px; border-radius: 8px;">
+                                    <div style="font-size: 12px; color: #86868b; margin-bottom: 4px;">提取记录</div>
+                                    <div style="font-size: 20px; font-weight: 600; color: #1d1d1f;" id="stats-record-count">0</div>
+                                </div>
+                                <div style="background: #f5f5f7; padding: 12px; border-radius: 8px;">
+                                    <div style="font-size: 12px; color: #86868b; margin-bottom: 4px;">POI总数</div>
+                                    <div style="font-size: 20px; font-weight: 600; color: #1d1d1f;" id="stats-poi-count">0</div>
+                                </div>
+                                <div style="background: #f5f5f7; padding: 12px; border-radius: 8px;">
+                                    <div style="font-size: 12px; color: #86868b; margin-bottom: 4px;">占用空间</div>
+                                    <div style="font-size: 20px; font-weight: 600; color: #1d1d1f;" id="stats-size">0 KB</div>
+                                </div>
+                                <div style="background: #f5f5f7; padding: 12px; border-radius: 8px;">
+                                    <div style="font-size: 12px; color: #86868b; margin-bottom: 4px;">最新提取</div>
+                                    <div style="font-size: 14px; font-weight: 500; color: #1d1d1f;" id="stats-latest">-</div>
+                                </div>
+                            </div>
+                            <div class="flex gap-8 flex-wrap">
+                                <button class="btn btn-secondary" id="settings-export-json">导出JSON</button>
+                                <button class="btn btn-secondary" id="settings-export-csv">导出CSV</button>
+                                <button class="btn btn-secondary" id="settings-import">导入数据</button>
+                                <button class="btn btn-danger" id="settings-clear">清空全部数据</button>
+                            </div>
+                            <input type="file" id="settings-import-file" accept=".json" style="display: none;">
+                        </div>
+
+                        <!-- 数据安全提醒 -->
+                        <div style="background: #fff8e6; border: 1px solid #ffd60a; border-radius: 8px; padding: 12px 16px;">
+                            <p style="font-size: 13px; color: #8b6914; line-height: 1.6; margin: 0;">
+                                ⚠️ <strong>数据安全提醒</strong><br>
+                                所有数据仅保存在当前浏览器的本地存储中。清除浏览器数据、卸载浏览器或更换浏览器都会导致数据丢失。建议定期导出备份。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 通用弹窗容器 -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">提示</h3>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer" id="modal-footer"></div>
+        </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <div class="toast" id="toast"></div>
+
+    <script src="js/utils/ui.js"></script>
+    <script src="js/utils/export.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/pages/home.js"></script>
+    <script src="js/pages/map-page.js"></script>
+    <script src="js/pages/data.js"></script>
+    <script src="js/pages/settings.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

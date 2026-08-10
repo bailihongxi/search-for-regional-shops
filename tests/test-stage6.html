@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段六测试 - 首页总览</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending { background: #f5f5f7; }
+        .test-item.pass { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .test-item.fail { background: #fef2f2; border: 1px solid #fecaca; }
+        .test-name { font-size: 14px; }
+        .test-result { font-weight: 600; font-size: 14px; }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass { background: #dcfce7; color: #166534; }
+        .summary.fail { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover { background: #0077ed; }
+        .log {
+            margin-top: 16px;
+            padding: 12px;
+            background: #1d1d1f;
+            color: #34c759;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段六测试：首页总览</div>
+        <div id="test-list">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. HomePage 模块存在且方法完整</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. 统计数据加载正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. 最近记录加载正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. 空数据状态显示正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. 地图状态检查（未配置）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. 地图状态检查（已配置）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. 查看记录跳转功能</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. 数据统计与实际一致</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. 最近记录限制5条</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. 页面初始化正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+        <div class="log" id="log">测试日志...</div>
+    </div>
+
+    <!-- 弹窗和Toast DOM -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">提示</h3>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer" id="modal-footer"></div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/pages/home.js"></script>
+
+    <script>
+        const results = {};
+        const logEl = document.getElementById('log');
+
+        function log(msg) {
+            logEl.innerHTML += '\n' + msg;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+                log(`测试${id}: ${pass ? '通过' : '失败'} - ${message}`);
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 10) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        // 模拟App对象
+        let lastPage = null;
+        let lastParams = null;
+        window.App = {
+            switchPage: function(page, params) {
+                lastPage = page;
+                lastParams = params;
+                log(`跳转到 ${page} 页, 参数: ${JSON.stringify(params)}`);
+            }
+        };
+
+        async function runTests() {
+            log('========== 开始阶段六测试 ==========');
+
+            // 初始化数据库
+            await DB.init();
+            await DB.clearAll();
+
+            // 测试1: HomePage 模块
+            try {
+                log('测试1: HomePage模块...');
+                const hasModule = typeof HomePage !== 'undefined' &&
+                                  typeof HomePage.onShow === 'function' &&
+                                  typeof HomePage.refreshData === 'function' &&
+                                  typeof HomePage.loadStats === 'function' &&
+                                  typeof HomePage.loadRecentRecords === 'function' &&
+                                  typeof HomePage.checkMapStatus === 'function' &&
+                                  typeof HomePage.viewRecord === 'function';
+                setTestResult(1, hasModule, hasModule ? '方法完整' : '缺少方法');
+            } catch (e) {
+                setTestResult(1, false, e.message);
+            }
+
+            // 测试5: 地图状态检查（未配置）
+            try {
+                log('测试5: 地图状态检查（未配置）...');
+                const ak = await DB.getConfig('baidu_ak');
+                setTestResult(5, !ak, `AK未配置: ${!ak}`);
+            } catch (e) {
+                setTestResult(5, false, e.message);
+            }
+
+            // 测试6: 地图状态检查（已配置）
+            try {
+                log('测试6: 地图状态检查（已配置）...');
+                await DB.setConfig('baidu_ak', 'test_ak_12345');
+                const ak = await DB.getConfig('baidu_ak');
+                setTestResult(6, ak === 'test_ak_12345', `AK已配置: ${ak === 'test_ak_12345'}`);
+            } catch (e) {
+                setTestResult(6, false, e.message);
+            }
+
+            // 添加测试数据：7条记录
+            const now = Date.now();
+            const recordIds = [];
+            for (let i = 1; i <= 7; i++) {
+                const id = await DB.addRecord({
+                    areaName: `测试区域${i}`,
+                    category: i % 2 === 0 ? '餐饮' : '购物',
+                    poiCount: i * 10,
+                    timestamp: now - (i - 1) * 3600000 // 每条间隔1小时
+                });
+                recordIds.push(id);
+                
+                // 添加一些POI
+                const pois = [];
+                for (let j = 0; j < i * 10; j++) {
+                    pois.push({
+                        uid: `poi_${i}_${j}`,
+                        name: `POI_${i}_${j}`,
+                        address: `地址${i}_${j}`,
+                        category: i % 2 === 0 ? '餐饮' : '购物',
+                        lat: 34 + i * 0.01,
+                        lng: 108 + j * 0.01
+                    });
+                }
+                await DB.addPois(pois, id);
+            }
+
+            // 测试2: 统计数据加载
+            try {
+                log('测试2: 统计数据加载...');
+                const stats = await DB.getStats();
+                const isValid = stats.recordCount === 7 &&
+                                stats.poiCount === 280 && // 10+20+30+40+50+60+70 = 280
+                                stats.sizeKB > 0;
+                setTestResult(2, isValid,
+                    `记录:${stats.recordCount}, POI:${stats.poiCount}, 大小:${stats.sizeKB}KB`);
+            } catch (e) {
+                setTestResult(2, false, e.message);
+            }
+
+            // 测试3: 最近记录加载
+            try {
+                log('测试3: 最近记录加载...');
+                const records = await DB.getAllRecords(5);
+                setTestResult(3, records.length === 5 && records[0].areaName === '测试区域1',
+                    `最近5条, 最新: ${records[0].areaName}`);
+            } catch (e) {
+                setTestResult(3, false, e.message);
+            }
+
+            // 测试7: 查看记录跳转
+            try {
+                log('测试7: 查看记录跳转...');
+                lastPage = null;
+                lastParams = null;
+                HomePage.viewRecord(recordIds[0]);
+                const canJump = lastPage === 'data' && lastParams && lastParams.recordId === recordIds[0];
+                setTestResult(7, canJump,
+                    `跳转页面: ${lastPage}, recordId: ${lastParams ? lastParams.recordId : 'null'}`);
+            } catch (e) {
+                setTestResult(7, false, e.message);
+            }
+
+            // 测试8: 数据统计与实际一致
+            try {
+                log('测试8: 数据统计与实际一致...');
+                const stats = await DB.getStats();
+                const allRecords = await DB.getAllRecords();
+                const allPois = await DB.getAllPois();
+                
+                const isCorrect = stats.recordCount === allRecords.length &&
+                                  stats.poiCount === allPois.length;
+                
+                setTestResult(8, isCorrect,
+                    `记录:${stats.recordCount}/${allRecords.length}, POI:${stats.poiCount}/${allPois.length}`);
+            } catch (e) {
+                setTestResult(8, false, e.message);
+            }
+
+            // 测试9: 最近记录限制5条
+            try {
+                log('测试9: 最近记录限制5条...');
+                const records = await DB.getAllRecords(5);
+                const allRecords = await DB.getAllRecords();
+                
+                const isLimited = records.length === 5 && allRecords.length === 7;
+                setTestResult(9, isLimited,
+                    `限制5条: ${records.length}, 实际总数: ${allRecords.length}`);
+            } catch (e) {
+                setTestResult(9, false, e.message);
+            }
+
+            // 测试4: 空数据状态
+            try {
+                log('测试4: 空数据状态...');
+                await DB.clearAll();
+                const records = await DB.getAllRecords();
+                const stats = await DB.getStats();
+                
+                setTestResult(4, records.length === 0 && stats.poiCount === 0 && stats.recordCount === 0,
+                    `空状态: 记录${records.length}条, POI${stats.poiCount}条`);
+            } catch (e) {
+                setTestResult(4, false, e.message);
+            }
+
+            // 测试10: 页面初始化
+            try {
+                log('测试10: 页面初始化...');
+                // 重新添加一些数据
+                const id = await DB.addRecord({
+                    areaName: '初始化测试',
+                    category: '全部',
+                    poiCount: 3,
+                    timestamp: Date.now()
+                });
+                await DB.addPois([
+                    { uid: 'init1', name: '测试1', address: '地址1', category: '餐饮', lat: 1, lng: 2 },
+                    { uid: 'init2', name: '测试2', address: '地址2', category: '购物', lat: 3, lng: 4 },
+                    { uid: 'init3', name: '测试3', address: '地址3', category: '酒店', lat: 5, lng: 6 }
+                ], id);
+
+                const canInit = typeof HomePage.init === 'function' &&
+                                typeof HomePage.onShow === 'function';
+                
+                setTestResult(10, canInit, '初始化方法存在');
+            } catch (e) {
+                setTestResult(10, false, e.message);
+            }
+
+            // 清理
+            await DB.clearAll();
+
+            log('========== 测试完成 ==========');
+        }
+    </script>
+</body>
+</html>

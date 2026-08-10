@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段四测试 - 地图提取页</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending { background: #f5f5f7; }
+        .test-item.pass { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .test-item.fail { background: #fef2f2; border: 1px solid #fecaca; }
+        .test-name { font-size: 14px; }
+        .test-result { font-weight: 600; font-size: 14px; }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass { background: #dcfce7; color: #166534; }
+        .summary.fail { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover { background: #0077ed; }
+        .log {
+            margin-top: 16px;
+            padding: 12px;
+            background: #1d1d1f;
+            color: #34c759;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .note {
+            margin-top: 16px;
+            padding: 12px;
+            background: #fff8e6;
+            border: 1px solid #ffd60a;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #8b6914;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段四测试：地图提取页（逻辑测试）</div>
+        
+        <div class="note">
+            ⚠️ 说明：地图加载和POI搜索需要真实的百度AK和网络环境，本测试主要验证模块结构、数据处理逻辑和数据库交互。
+            完整功能测试需要配置AK后在主应用中手动验证。
+        </div>
+
+        <div id="test-list" style="margin-top: 16px;">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. MapPage 模块存在且方法完整</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. BaiduMap 对象存在且方法完整</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. 默认中心点正确（西安）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. POI去重逻辑正确</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. 边界格式化函数正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. 点是否在边界内的判断正确</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. 区域名称生成正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. 提取记录保存到数据库</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. POI数据批量保存到数据库</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. AK配置读取正常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+        <div class="log" id="log">测试日志...</div>
+    </div>
+
+    <!-- 弹窗和Toast DOM -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">提示</h3>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer" id="modal-footer"></div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+
+    <script>
+        const results = {};
+        const logEl = document.getElementById('log');
+
+        function log(msg) {
+            logEl.innerHTML += '\n' + msg;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+                log(`测试${id}: ${pass ? '通过' : '失败'} - ${message}`);
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 10) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        async function runTests() {
+            log('========== 开始阶段四测试 ==========');
+
+            // 初始化数据库
+            await DB.init();
+            await DB.clearAll();
+
+            // 测试1: MapPage 模块
+            try {
+                log('测试1: MapPage模块...');
+                const hasModule = typeof MapPage !== 'undefined' &&
+                                  typeof MapPage.onShow === 'function' &&
+                                  typeof MapPage.extractPOI === 'function' &&
+                                  typeof MapPage.startDrawing === 'function' &&
+                                  typeof MapPage.clearAll === 'function';
+                setTestResult(1, hasModule, hasModule ? '方法完整' : '缺少方法');
+            } catch (e) {
+                setTestResult(1, false, e.message);
+            }
+
+            // 测试2: BaiduMap 对象
+            try {
+                log('测试2: BaiduMap对象...');
+                const hasMap = typeof BaiduMap !== 'undefined' &&
+                               typeof BaiduMap.init === 'function' &&
+                               typeof BaiduMap.searchPOI === 'function' &&
+                               typeof BaiduMap.addMarkers === 'function' &&
+                               typeof BaiduMap.clearAll === 'function' &&
+                               typeof BaiduMap.deduplicatePois === 'function' &&
+                               typeof BaiduMap.isPointInBounds === 'function' &&
+                               typeof BaiduMap.formatBounds === 'function';
+                setTestResult(2, hasMap, hasMap ? '方法完整' : '缺少方法');
+            } catch (e) {
+                setTestResult(2, false, e.message);
+            }
+
+            // 测试3: 默认中心点
+            try {
+                log('测试3: 默认中心点...');
+                const center = BaiduMap.defaultCenter;
+                const isXian = center.lng > 108 && center.lng < 109.5 && 
+                               center.lat > 33.5 && center.lat < 35;
+                setTestResult(3, isXian, `默认中心: (${center.lng}, ${center.lat})`);
+            } catch (e) {
+                setTestResult(3, false, e.message);
+            }
+
+            // 测试4: POI去重
+            try {
+                log('测试4: POI去重...');
+                const testPois = [
+                    { uid: '1', name: 'A' },
+                    { uid: '2', name: 'B' },
+                    { uid: '1', name: 'A重复' },
+                    { uid: '3', name: 'C' },
+                    { uid: '2', name: 'B重复' }
+                ];
+                const result = BaiduMap.deduplicatePois(testPois);
+                setTestResult(4, result.length === 3, `去重后: ${result.length}条 (原5条)`);
+            } catch (e) {
+                setTestResult(4, false, e.message);
+            }
+
+            // 测试5: 边界格式化
+            try {
+                log('测试5: 边界格式化...');
+                const mockBounds = {
+                    getSouthWest: () => ({ lng: 108.9, lat: 34.2 }),
+                    getNorthEast: () => ({ lng: 109.0, lat: 34.3 })
+                };
+                const formatted = BaiduMap.formatBounds(mockBounds);
+                const isValid = formatted.includes('108.9') && formatted.includes('34.2') && 
+                                formatted.includes('109.0') && formatted.includes('34.3');
+                setTestResult(5, isValid, `格式化结果: ${formatted}`);
+            } catch (e) {
+                setTestResult(5, false, e.message);
+            }
+
+            // 测试6: 点是否在边界内
+            try {
+                log('测试6: 点在边界内判断...');
+                const bounds = {
+                    sw: { lng: 108.9, lat: 34.2 },
+                    ne: { lng: 109.0, lat: 34.3 }
+                };
+                const pointInside = { lng: 108.95, lat: 34.25 };
+                const pointOutside = { lng: 110, lat: 35 };
+                
+                const inside = BaiduMap.isPointInBounds(pointInside, bounds);
+                const outside = !BaiduMap.isPointInBounds(pointOutside, bounds);
+                
+                setTestResult(6, inside && outside, 
+                    `边界内: ${inside}, 边界外: ${outside}`);
+            } catch (e) {
+                setTestResult(6, false, e.message);
+            }
+
+            // 测试7: 区域名称生成
+            try {
+                log('测试7: 区域名称生成...');
+                const bounds = {
+                    sw: { lng: 108.9, lat: 34.2 },
+                    ne: { lng: 109.0, lat: 34.3 }
+                };
+                const name = MapPage.generateAreaName(bounds);
+                const isValid = name.includes('区域') && name.includes('108.95') && name.includes('34.25');
+                setTestResult(7, isValid, `生成名称: ${name}`);
+            } catch (e) {
+                setTestResult(7, false, e.message);
+            }
+
+            // 测试8: 提取记录保存
+            try {
+                log('测试8: 提取记录保存...');
+                const recordId = await DB.addRecord({
+                    areaName: '测试区域',
+                    bounds: { sw: { lng: 108.9, lat: 34.2 }, ne: { lng: 109.0, lat: 34.3 } },
+                    category: '餐饮',
+                    poiCount: 5
+                });
+                const record = await DB.getRecord(recordId);
+                const isValid = record && record.areaName === '测试区域' && record.poiCount === 5;
+                setTestResult(8, isValid, `记录ID: ${recordId}, 区域: ${record?.areaName}`);
+            } catch (e) {
+                setTestResult(8, false, e.message);
+            }
+
+            // 测试9: POI批量保存
+            try {
+                log('测试9: POI批量保存...');
+                const recordId = await DB.addRecord({
+                    areaName: 'POI测试区域',
+                    category: '全部',
+                    poiCount: 3
+                });
+                
+                const testPois = [
+                    { uid: 'map_test_1', name: '测试餐厅1', address: '地址1', category: '餐饮', lat: 34.25, lng: 108.95 },
+                    { uid: 'map_test_2', name: '测试餐厅2', address: '地址2', category: '餐饮', lat: 34.26, lng: 108.96 },
+                    { uid: 'map_test_3', name: '测试超市', address: '地址3', category: '购物', lat: 34.27, lng: 108.97 }
+                ];
+                
+                const result = await DB.addPois(testPois, recordId);
+                const pois = await DB.getPoisByRecord(recordId);
+                
+                setTestResult(9, result.added === 3 && pois.length === 3,
+                    `新增: ${result.added}条, 查询到: ${pois.length}条`);
+            } catch (e) {
+                setTestResult(9, false, e.message);
+            }
+
+            // 测试10: AK配置读取
+            try {
+                log('测试10: AK配置读取...');
+                await DB.setConfig('baidu_ak', 'test_map_ak_123');
+                const ak = await DB.getConfig('baidu_ak');
+                setTestResult(10, ak === 'test_map_ak_123', `读取到AK: ${ak}`);
+            } catch (e) {
+                setTestResult(10, false, e.message);
+            }
+
+            // 清理测试数据
+            await DB.clearAll();
+
+            log('========== 测试完成 ==========');
+            log('');
+            log('💡 提示：地图加载、画框、POI搜索等需要真实AK的功能，');
+            log('   请在主应用中配置AK后手动验证。');
+        }
+    </script>
+</body>
+</html>

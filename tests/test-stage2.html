@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段二测试 - 本地存储层</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending { background: #f5f5f7; }
+        .test-item.pass { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .test-item.fail { background: #fef2f2; border: 1px solid #fecaca; }
+        .test-name { font-size: 14px; }
+        .test-result { font-weight: 600; font-size: 14px; }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass { background: #dcfce7; color: #166534; }
+        .summary.fail { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover { background: #0077ed; }
+        .btn-danger { background: #ff3b30; }
+        .log {
+            margin-top: 16px;
+            padding: 12px;
+            background: #1d1d1f;
+            color: #34c759;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段二测试：本地存储层（IndexedDB）</div>
+        <div id="test-list">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. 数据库初始化成功</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. 配置项：保存和读取</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. 提取记录：添加记录</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. 提取记录：获取所有记录</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. 提取记录：获取单条记录</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. POI数据：批量添加</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. POI数据：自动去重</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. POI数据：按记录ID查询</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. 数据统计功能</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. 导入导出功能</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="11">
+                <span class="test-name">11. 删除记录（级联删除POI）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="12">
+                <span class="test-name">12. 清空全部数据</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+            <button class="btn btn-danger" onclick="clearTestData()">🗑️ 清理测试数据</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+        <div class="log" id="log">测试日志...</div>
+    </div>
+
+    <script src="../js/db.js"></script>
+    <script>
+        const results = {};
+        const logEl = document.getElementById('log');
+
+        function log(msg) {
+            logEl.innerHTML += '\n' + msg;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+                log(`测试${id}: ${pass ? '通过' : '失败'} - ${message}`);
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 12) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        async function clearTestData() {
+            try {
+                await DB.clearAll();
+                log('已清理全部测试数据');
+                alert('测试数据已清理');
+            } catch (e) {
+                log('清理失败: ' + e.message);
+            }
+        }
+
+        async function runTests() {
+            log('========== 开始阶段二测试 ==========');
+
+            // 测试1: 数据库初始化
+            try {
+                log('测试1: 初始化数据库...');
+                await DB.init();
+                setTestResult(1, true, '数据库初始化成功');
+            } catch (e) {
+                setTestResult(1, false, e.message);
+                return; // 初始化失败，后面都不用测了
+            }
+
+            // 先清理一下，保证测试环境干净
+            await DB.clearAll();
+
+            // 测试2: 配置项
+            try {
+                log('测试2: 配置项保存和读取...');
+                await DB.setConfig('baidu_ak', 'test_ak_12345');
+                const ak = await DB.getConfig('baidu_ak');
+                setTestResult(2, ak === 'test_ak_12345', `读取到: ${ak}`);
+            } catch (e) {
+                setTestResult(2, false, e.message);
+            }
+
+            // 测试3: 添加提取记录
+            let testRecordId;
+            try {
+                log('测试3: 添加提取记录...');
+                testRecordId = await DB.addRecord({
+                    areaName: '西安市雁塔区',
+                    bounds: { south: 34.2, west: 108.9, north: 34.3, east: 109.0 },
+                    category: '餐饮',
+                    poiCount: 3
+                });
+                setTestResult(3, testRecordId > 0, `记录ID: ${testRecordId}`);
+            } catch (e) {
+                setTestResult(3, false, e.message);
+            }
+
+            // 测试4: 获取所有记录
+            try {
+                log('测试4: 获取所有记录...');
+                const records = await DB.getAllRecords();
+                setTestResult(4, records.length >= 1, `共 ${records.length} 条记录`);
+            } catch (e) {
+                setTestResult(4, false, e.message);
+            }
+
+            // 测试5: 获取单条记录
+            try {
+                log('测试5: 获取单条记录...');
+                const record = await DB.getRecord(testRecordId);
+                setTestResult(5, record && record.areaName === '西安市雁塔区', 
+                    `区域: ${record?.areaName}`);
+            } catch (e) {
+                setTestResult(5, false, e.message);
+            }
+
+            // 测试6: 批量添加POI
+            let addResult;
+            try {
+                log('测试6: 批量添加POI...');
+                const testPois = [
+                    { uid: 'poi_001', name: '测试餐厅1', address: '地址1', category: '餐饮', lat: 34.25, lng: 108.95 },
+                    { uid: 'poi_002', name: '测试餐厅2', address: '地址2', category: '餐饮', lat: 34.26, lng: 108.96 },
+                    { uid: 'poi_003', name: '测试超市', address: '地址3', category: '购物', lat: 34.27, lng: 108.97 }
+                ];
+                addResult = await DB.addPois(testPois, testRecordId);
+                setTestResult(6, addResult.added === 3, `新增 ${addResult.added} 条`);
+            } catch (e) {
+                setTestResult(6, false, e.message);
+            }
+
+            // 测试7: 自动去重
+            try {
+                log('测试7: 自动去重...');
+                const duplicatePois = [
+                    { uid: 'poi_001', name: '测试餐厅1', address: '地址1', category: '餐饮' },
+                    { uid: 'poi_004', name: '新餐厅', address: '地址4', category: '餐饮' }
+                ];
+                const result = await DB.addPois(duplicatePois, testRecordId);
+                setTestResult(7, result.added === 1 && result.skipped === 1, 
+                    `新增 ${result.added} 条, 跳过 ${result.skipped} 条`);
+            } catch (e) {
+                setTestResult(7, false, e.message);
+            }
+
+            // 测试8: 按记录ID查询POI
+            try {
+                log('测试8: 按记录ID查询POI...');
+                const pois = await DB.getPoisByRecord(testRecordId);
+                setTestResult(8, pois.length === 4, `查询到 ${pois.length} 条POI`);
+            } catch (e) {
+                setTestResult(8, false, e.message);
+            }
+
+            // 测试9: 数据统计
+            try {
+                log('测试9: 数据统计...');
+                const stats = await DB.getStats();
+                setTestResult(9, 
+                    stats.recordCount >= 1 && stats.poiCount >= 4 && stats.sizeKB > 0,
+                    `记录: ${stats.recordCount}, POI: ${stats.poiCount}, 大小: ${stats.sizeKB}KB`);
+            } catch (e) {
+                setTestResult(9, false, e.message);
+            }
+
+            // 测试10: 导入导出
+            try {
+                log('测试10: 导入导出...');
+                const exported = await DB.exportAll();
+                const valid = exported.records && exported.pois && exported.version;
+                
+                // 先清空再导入
+                await DB.clearAll();
+                const importResult = await DB.importAll(exported);
+                
+                // 验证导入后的数据
+                const statsAfter = await DB.getStats();
+                
+                setTestResult(10, 
+                    valid && importResult.recordsAdded >= 1 && statsAfter.poiCount >= 4,
+                    `导出格式正确, 导入记录: ${importResult.recordsAdded}, POI: ${statsAfter.poiCount}`);
+            } catch (e) {
+                setTestResult(10, false, e.message);
+            }
+
+            // 测试11: 删除记录（级联删除POI）
+            try {
+                log('测试11: 删除记录...');
+                // 先获取记录ID
+                const records = await DB.getAllRecords();
+                if (records.length > 0) {
+                    const recordId = records[0].id;
+                    await DB.deleteRecord(recordId);
+                    const poisAfter = await DB.getPoisByRecord(recordId);
+                    setTestResult(11, poisAfter.length === 0, 
+                        `删除后该记录POI数量: ${poisAfter.length}`);
+                } else {
+                    setTestResult(11, false, '没有记录可删除');
+                }
+            } catch (e) {
+                setTestResult(11, false, e.message);
+            }
+
+            // 测试12: 清空全部数据
+            try {
+                log('测试12: 清空全部数据...');
+                await DB.clearAll();
+                const stats = await DB.getStats();
+                setTestResult(12, stats.recordCount === 0 && stats.poiCount === 0,
+                    `清空后记录: ${stats.recordCount}, POI: ${stats.poiCount}`);
+            } catch (e) {
+                setTestResult(12, false, e.message);
+            }
+
+            log('========== 测试完成 ==========');
+        }
+    </script>
+</body>
+</html>

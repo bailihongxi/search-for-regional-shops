@@ -59,6 +59,18 @@ const MapPage = {
      * 绑定页面按钮事件
      */
     bindEvents() {
+        // 搜索按钮
+        document.getElementById('map-search-btn').addEventListener('click', () => {
+            this.searchLocation();
+        });
+
+        // 搜索框回车搜索
+        document.getElementById('map-search-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                this.searchLocation();
+            }
+        });
+
         // 画框按钮
         document.getElementById('map-draw-btn').addEventListener('click', () => {
             this.startDrawing();
@@ -73,6 +85,32 @@ const MapPage = {
         document.getElementById('map-clear-btn').addEventListener('click', () => {
             this.clearAll();
         });
+    },
+
+    /**
+     * 搜索地点
+     */
+    async searchLocation() {
+        if (!this.mapInited) {
+            UI.toast('地图未加载', 'warning');
+            return;
+        }
+
+        const keyword = document.getElementById('map-search-input').value.trim();
+        if (!keyword) {
+            UI.toast('请输入搜索关键词', 'warning');
+            return;
+        }
+
+        UI.toast('正在搜索...', 'info');
+
+        try {
+            const result = await BaiduMap.searchLocation(keyword);
+            UI.toast(`已定位到：${result.name}`, 'success');
+        } catch (e) {
+            UI.toast('搜索失败：' + e.message, 'error');
+            console.error('[MapPage] 地点搜索失败:', e);
+        }
     },
 
     /**
@@ -211,6 +249,7 @@ const MapPage = {
      */
     clearAll() {
         BaiduMap.clearAll();
+        BaiduMap.clearSearchMarker();
         this.currentBounds = null;
         this.updateStatusBounds(null);
         this.updateStatusCount(0);

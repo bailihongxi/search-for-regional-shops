@@ -104,7 +104,11 @@
             <div class="page page-map" id="page-map">
                 <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <h2>地图提取</h2>
-                    <div class="flex gap-8">
+                    <div class="flex gap-8" style="align-items: center;">
+                        <div class="input-wrapper" style="width: 240px;">
+                            <input type="text" class="input" id="map-search-input" placeholder="搜索地点...">
+                        </div>
+                        <button class="btn btn-secondary" id="map-search-btn">🔎 搜索</button>
                         <select class="select" id="map-category" style="width: 140px;">
                             <option value="all">全部类别</option>
                             <option value="餐饮">餐饮</option>

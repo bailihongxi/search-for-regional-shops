@@ -359,5 +359,83 @@ const BaiduMap = {
         if (!this.map) return;
         const point = new BMap.Point(lng, lat);
         this.map.centerAndZoom(point, zoom);
+    },
+
+    /**
+     * 搜索地点并定位
+     * @param {string} keyword - 搜索关键词
+     * @returns {Promise<object>} 搜索结果 { name, lng, lat, address }
+     */
+    searchLocation(keyword) {
+        return new Promise((resolve, reject) => {
+            if (!this.map) {
+                reject(new Error('地图未初始化'));
+                return;
+            }
+
+            const localSearch = new BMap.LocalSearch(this.map, {
+                onSearchComplete: function(results) {
+                    if (localSearch.getStatus() !== BMAP_STATUS_SUCCESS) {
+                        reject(new Error('搜索失败'));
+                        return;
+                    }
+
+                    const pois = results.getCurrentNumPois();
+                    if (pois === 0) {
+                        reject(new Error('未找到相关地点'));
+                        return;
+                    }
+
+                    // 获取第一个结果
+                    const poi = results.getPoi(0);
+                    const result = {
+                        uid: poi.uid,
+                        name: poi.title,
+                        address: poi.address,
+                        lng: poi.point.lng,
+                        lat: poi.point.lat,
+                        city: poi.city || ''
+                    };
+
+                    // 定位到该地点
+                    const point = new BMap.Point(result.lng, result.lat);
+                    this.map.centerAndZoom(point, 16);
+
+                    // 添加标记
+                    if (this._searchMarker) {
+                        this.map.removeOverlay(this._searchMarker);
+                    }
+                    const marker = new BMap.Marker(point);
+                    this.map.addOverlay(marker);
+                    this._searchMarker = marker;
+
+                    // 显示信息窗口
+                    const infoWindow = new BMap.InfoWindow(
+                        `<div style="padding: 8px;">
+                            <div style="font-weight: 600; margin-bottom: 4px;">${result.name}</div>
+                            <div style="font-size: 12px; color: #666;">${result.address || ''}</div>
+                        </div>`
+                    );
+                    marker.addEventListener('click', () => {
+                        this.map.openInfoWindow(infoWindow, point);
+                    });
+                    this.map.openInfoWindow(infoWindow, point);
+
+                    resolve(result);
+                }.bind(this)
+            });
+
+            localSearch.search(keyword);
+        });
+    },
+
+    /**
+     * 清除搜索标记
+     */
+    clearSearchMarker() {
+        if (this._searchMarker && this.map) {
+            this.map.removeOverlay(this._searchMarker);
+            this._searchMarker = null;
+        }
     }
 };

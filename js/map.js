@@ -512,5 +512,177 @@ const BaiduMap = {
             this.map.removeOverlay(this._searchMarker);
             this._searchMarker = null;
         }
-    }
+    },
+
+    /**
+     * 搜索指定中心点周边的POI（圆形范围）
+     * @param {number} lng - 中心点经度
+     * @param {number} lat - 中心点纬度
+     * @param {number} radius - 半径（米），默认1000米
+     * @param {string} keyword - 关键词，默认空（全部）
+     * @param {Function} onProgress - 进度回调
+     * @returns {Promise<Array>} POI数组
+     */
+    searchNearbyPOI(lng, lat, radius = 1000, keyword = '', onProgress) {
+        return new Promise((resolve, reject) => {
+            if (!this.map) {
+                reject(new Error('地图未初始化'));
+                return;
+            }
+
+            const allPois = [];
+            const self = this;
+            let pageIndex = 0;
+            const pageSize = 20;
+
+            const centerPoint = new BMap.Point(lng, lat);
+
+            // 创建本地搜索实例
+            const localSearch = new BMap.LocalSearch(this.map, {
+                onSearchComplete: function(results) {
+                    if (localSearch.getStatus() !== BMAP_STATUS_SUCCESS) {
+                        reject(new Error('搜索失败，状态码: ' + localSearch.getStatus()));
+                        return;
+                    }
+
+                    const total = results.getCurrentNumPois();
+                    
+                    // 获取当前页的POI
+                    for (let i = 0; i < total; i++) {
+                        const poi = results.getPoi(i);
+                        if (poi && poi.point) {
+                            // 计算距离，确保在半径范围内
+                            const distance = self.map.getDistance(centerPoint, poi.point);
+                            if (distance <= radius) {
+                                allPois.push({
+                                    uid: poi.uid,
+                                    name: poi.title,
+                                    address: poi.address,
+                                    category: poi.type || '',
+                                    lat: poi.point.lat,
+                                    lng: poi.point.lng,
+                                    phone: poi.phoneNumber || '',
+                                    distance: Math.round(distance)
+                                });
+                            }
+                        }
+                    }
+
+                    // 进度回调
+                    if (onProgress) {
+                        onProgress(pageIndex, results.getNumPois(), allPois.length);
+                    }
+
+                    // 检查是否还有下一页
+                    if (pageIndex < results.getNumPages() - 1 && allPois.length < 200) {
+                        pageIndex++;
+                        setTimeout(() => {
+                            localSearch.gotoPage(pageIndex);
+                        }, 200);
+                    } else {
+                        // 去重
+                        const uniquePois = self.deduplicatePois(allPois);
+                        resolve(uniquePois);
+                    }
+                }
+            });
+
+            // 圆形范围搜索
+            localSearch.searchNearby(keyword, centerPoint, radius, {
+                pageCapacity: pageSize
+            });
+        });
+    },
+
+    /**
+     * 添加红色标记点（可点击选择）
+     * @param {Array} pois - POI数组
+     * @param {Function} onClick - 点击回调 (poi, marker)
+     */
+    addRedMarkers(pois, onClick) {
+        if (!this.map) return;
+
+        // 清除旧的红点
+        this.clearRedMarkers();
+
+        const self = this;
+
+        pois.forEach(poi => {
+            const point = new BMap.Point(poi.lng, poi.lat);
+            
+            // 创建红色图标
+            const icon = new BMap.Icon(
+                'data:image/svg+xml;base64,' + btoa(`
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="32" viewBox="0 0 24 32">
+                        <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="#ff3b30"/>
+                        <circle cx="12" cy="12" r="5" fill="white"/>
+                    </svg>
+                `),
+                new BMap.Size(24, 32),
+                {
+                    anchor: new BMap.Size(12, 32)
+                }
+            );
+
+            const marker = new BMap.Marker(point, { icon: icon });
+            
+            // 添加点击事件
+            marker.addEventListener('click', () => {
+                if (onClick) {
+                    onClick(poi, marker);
+                }
+            });
+
+            this.map.addOverlay(marker);
+            this._redMarkers.push({
+                marker: marker,
+                poi: poi
+            });
+        });
+
+        console.log(`[BaiduMap] 添加了 ${pois.length} 个红色标记点`);
+    },
+
+    /**
+     * 清除所有红色标记点
+     */
+    clearRedMarkers() {
+        if (!this.map) return;
+        
+        if (this._redMarkers && this._redMarkers.length > 0) {
+            this._redMarkers.forEach(item => {
+                this.map.removeOverlay(item.marker);
+            });
+            this._redMarkers = [];
+        }
+    },
+
+    /**
+     * 设置某个红点为已选中状态
+     * @param {string} uid - POI的uid
+     */
+    setMarkerSelected(uid) {
+        if (!this._redMarkers) return;
+        
+        const item = this._redMarkers.find(m => m.poi.uid === uid);
+        if (item && item.marker) {
+            // 创建已选中的图标（绿色）
+            const selectedIcon = new BMap.Icon(
+                'data:image/svg+xml;base64,' + btoa(`
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="32" viewBox="0 0 24 32">
+                        <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="#34c759"/>
+                        <path d="M6 12l4 4 8-8" stroke="white" stroke-width="2" fill="none"/>
+                    </svg>
+                `),
+                new BMap.Size(24, 32),
+                {
+                    anchor: new BMap.Size(12, 32)
+                }
+            );
+            item.marker.setIcon(selectedIcon);
+        }
+    },
+
+    // 红点标记数组
+    _redMarkers: []
 };

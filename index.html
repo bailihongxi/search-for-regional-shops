@@ -123,6 +123,8 @@
                         </select>
                         <button class="btn btn-secondary" id="map-draw-btn">✏️ 画框</button>
                         <button class="btn btn-primary" id="map-extract-btn">🔍 提取POI</button>
+                        <button class="btn btn-secondary" id="map-show-data-btn">📋 显示数据</button>
+                        <button class="btn btn-secondary" id="map-clear-selected-btn">🧹 清空已选</button>
                         <button class="btn btn-secondary" id="map-clear-btn">🗑️ 清除</button>
                     </div>
                 </div>
@@ -131,7 +133,10 @@
                     <!-- 底部状态栏 -->
                     <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.95); border-top: 1px solid #e5e5e7; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #424245;">
                         <div id="map-status-bounds">选框范围：未选择</div>
-                        <div id="map-status-count">已提取：0 条</div>
+                        <div style="display: flex; gap: 24px;">
+                            <div id="map-selected-count" style="color: #ff3b30;">已选：0 条</div>
+                            <div id="map-status-count">已提取：0 条</div>
+                        </div>
                     </div>
                     <!-- 未配置AK提示 -->
                     <div id="map-no-ak-tip" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); text-align: center; display: none;">

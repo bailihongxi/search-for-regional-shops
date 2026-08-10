@@ -8,6 +8,11 @@ const MapPage = {
     currentBounds: null,
     lastExtractCount: 0,
     lastRecordId: null,
+    
+    // 已选POI列表（点击红点累计）
+    selectedPois: [],
+    // 当前搜索的地点信息
+    currentSearchLocation: null,
 
     /**
      * 页面显示时调用
@@ -85,6 +90,22 @@ const MapPage = {
         document.getElementById('map-clear-btn').addEventListener('click', () => {
             this.clearAll();
         });
+        
+        // 显示数据按钮
+        const showDataBtn = document.getElementById('map-show-data-btn');
+        if (showDataBtn) {
+            showDataBtn.addEventListener('click', () => {
+                this.showSelectedPois();
+            });
+        }
+        
+        // 清空已选按钮
+        const clearSelectedBtn = document.getElementById('map-clear-selected-btn');
+        if (clearSelectedBtn) {
+            clearSelectedBtn.addEventListener('click', () => {
+                this.clearSelectedPois();
+            });
+        }
     },
 
     /**
@@ -102,15 +123,234 @@ const MapPage = {
             return;
         }
 
-        UI.toast('正在搜索...', 'info');
+        UI.toast('正在搜索地点...', 'info');
 
         try {
             const result = await BaiduMap.searchLocation(keyword);
+            this.currentSearchLocation = result;
             UI.toast(`已定位到：${result.name}`, 'success');
+            
+            // 自动搜索周边1km的POI并显示红点
+            setTimeout(() => {
+                this.searchNearbyAndShowRedMarkers(result.lng, result.lat);
+            }, 500);
         } catch (e) {
             UI.toast('搜索失败：' + e.message, 'error');
             console.error('[MapPage] 地点搜索失败:', e);
         }
+    },
+    
+    /**
+     * 搜索周边POI并显示红色标记点
+     */
+    async searchNearbyAndShowRedMarkers(lng, lat) {
+        UI.toast('正在加载周边POI...', 'info');
+        
+        try {
+            const category = document.getElementById('map-category').value;
+            const keyword = category === 'all' ? '' : category;
+            
+            const pois = await BaiduMap.searchNearbyPOI(lng, lat, 1000, keyword, (page, total, current) => {
+                this.updateStatusCount(current);
+            });
+            
+            // 添加红色标记点，点击时添加到已选列表
+            BaiduMap.addRedMarkers(pois, (poi, marker) => {
+                this.onRedMarkerClick(poi, marker);
+            });
+            
+            this.updateStatusCount(pois.length);
+            UI.toast(`找到 ${pois.length} 个周边POI，点击红点可选择`, 'success');
+            
+        } catch (e) {
+            UI.toast('周边POI加载失败：' + e.message, 'error');
+            console.error('[MapPage] 周边POI搜索失败:', e);
+        }
+    },
+    
+    /**
+     * 红点点击事件
+     */
+    onRedMarkerClick(poi, marker) {
+        // 检查是否已选择
+        const exists = this.selectedPois.find(p => p.uid === poi.uid);
+        if (exists) {
+            UI.toast('该POI已选择', 'warning');
+            return;
+        }
+        
+        // 添加到已选列表
+        this.selectedPois.push(poi);
+        
+        // 设置标记为已选中状态
+        BaiduMap.setMarkerSelected(poi.uid);
+        
+        // 更新状态栏
+        this.updateSelectedCount();
+        
+        UI.toast(`已添加：${poi.name}`, 'success');
+    },
+    
+    /**
+     * 更新已选数量显示
+     */
+    updateSelectedCount() {
+        const el = document.getElementById('map-selected-count');
+        if (el) {
+            el.textContent = `已选：${this.selectedPois.length} 条`;
+        }
+    },
+    
+    /**
+     * 显示已选POI列表
+     */
+    showSelectedPois() {
+        if (this.selectedPois.length === 0) {
+            UI.toast('还没有选择任何POI', 'warning');
+            return;
+        }
+        
+        // 生成表格HTML
+        let tableHtml = `
+            <div style="max-height: 500px; overflow-y: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                    <thead>
+                        <tr style="background: #f5f5f7; position: sticky; top: 0;">
+                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">#</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">名称</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">地址</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">类别</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">距离</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        this.selectedPois.forEach((poi, index) => {
+            tableHtml += `
+                <tr style="border-bottom: 1px solid #f0f0f2;">
+                    <td style="padding: 8px 10px; color: #86868b;">${index + 1}</td>
+                    <td style="padding: 8px 10px; font-weight: 500; color: #1d1d1f;">${poi.name}</td>
+                    <td style="padding: 8px 10px; color: #424245;">${poi.address || '-'}</td>
+                    <td style="padding: 8px 10px; color: #86868b;">${poi.category || '-'}</td>
+                    <td style="padding: 8px 10px; color: #0071e3;">${poi.distance ? poi.distance + 'm' : '-'}</td>
+                </tr>
+            `;
+        });
+        
+        tableHtml += `
+                    </tbody>
+                </table>
+            </div>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e5e7; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 13px; color: #86868b;">共 ${this.selectedPois.length} 条POI数据</span>
+            </div>
+        `;
+        
+        UI.modal(
+            '已选POI列表',
+            tableHtml,
+            [
+                {
+                    text: '关闭',
+                    type: 'secondary',
+                    onClick: () => {
+                        UI.closeModal();
+                    }
+                },
+                {
+                    text: '导出CSV',
+                    type: 'secondary',
+                    onClick: () => {
+                        this.exportSelectedPois();
+                    }
+                },
+                {
+                    text: '保存到数据库',
+                    type: 'primary',
+                    onClick: () => {
+                        this.saveSelectedPois();
+                    }
+                }
+            ]
+        );
+    },
+    
+    /**
+     * 导出已选POI
+     */
+    exportSelectedPois() {
+        if (this.selectedPois.length === 0) return;
+        
+        const columns = [
+            { key: 'name', label: '名称' },
+            { key: 'address', label: '地址' },
+            { key: 'category', label: '类别' },
+            { key: 'lng', label: '经度' },
+            { key: 'lat', label: '纬度' },
+            { key: 'distance', label: '距离(米)' },
+            { key: 'phone', label: '电话' }
+        ];
+        
+        const locationName = this.currentSearchLocation ? this.currentSearchLocation.name : '搜索地点';
+        ExportUtil.exportCSV(this.selectedPois, columns, `已选POI_${locationName}_${Date.now()}.csv`);
+        
+        UI.toast('导出成功', 'success');
+    },
+    
+    /**
+     * 保存已选POI到数据库
+     */
+    async saveSelectedPois() {
+        if (this.selectedPois.length === 0) return;
+        
+        try {
+            const locationName = this.currentSearchLocation ? this.currentSearchLocation.name : '手动选择';
+            const areaName = `${locationName}周边(已选${this.selectedPois.length}个)`;
+            
+            const recordId = await DB.addRecord({
+                areaName: areaName,
+                bounds: null,
+                category: '手动选择',
+                poiCount: this.selectedPois.length
+            });
+            
+            await DB.addPois(this.selectedPois, recordId);
+            
+            UI.toast(`已保存 ${this.selectedPois.length} 条POI数据`, 'success');
+            UI.closeModal();
+            
+        } catch (e) {
+            UI.toast('保存失败：' + e.message, 'error');
+            console.error('[MapPage] 保存已选POI失败:', e);
+        }
+    },
+    
+    /**
+     * 清空已选POI
+     */
+    clearSelectedPois() {
+        if (this.selectedPois.length === 0) {
+            UI.toast('没有已选的POI', 'warning');
+            return;
+        }
+        
+        UI.confirm(
+            '确认清空',
+            `确定要清空已选的 ${this.selectedPois.length} 条POI吗？`,
+            () => {
+                this.selectedPois = [];
+                this.updateSelectedCount();
+                // 重新加载红点（恢复未选中状态）
+                if (this.currentSearchLocation) {
+                    this.searchNearbyAndShowRedMarkers(
+                        this.currentSearchLocation.lng,
+                        this.currentSearchLocation.lat
+                    );
+                }
+                UI.toast('已清空选择', 'success');
+            }
+        );
     },
 
     /**
@@ -204,8 +444,6 @@ const MapPage = {
         const centerLng = (bounds.sw.lng + bounds.ne.lng) / 2;
         const centerLat = (bounds.sw.lat + bounds.ne.lat) / 2;
         
-        // 简单判断大致区域（基于西安的坐标）
-        // 实际项目中可以用逆地理编码，这里简化处理
         const lng = centerLng.toFixed(2);
         const lat = centerLat.toFixed(2);
         
@@ -250,9 +488,13 @@ const MapPage = {
     clearAll() {
         BaiduMap.clearAll();
         BaiduMap.clearSearchMarker();
+        BaiduMap.clearRedMarkers();
         this.currentBounds = null;
+        this.currentSearchLocation = null;
+        this.selectedPois = [];
         this.updateStatusBounds(null);
         this.updateStatusCount(0);
+        this.updateSelectedCount();
         UI.toast('已清除', 'success');
     },
 

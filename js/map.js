@@ -11,21 +11,17 @@
 
 const BaiduMap = {
     map: null,
-    mapContainer: null, // 地图容器DOM元素
     ak: '',
     loaded: false,
+    drawingManager: null, // 绘图管理器
+    drawingManagerLoaded: false, // 绘图库是否已加载
     rectangle: null, // 选框
     markers: [], // 标记点数组
+    redMarkers: [], // 红点标记数组
     isDrawing: false, // 是否处于画框模式
-    isDragging: false, // 是否正在拖拽画框
-    drawStartPoint: null, // 画框起始点（地图坐标）
     onBoundsChange: null, // 选框变化回调
-    _drawEventsBound: false, // 事件是否已绑定
-    _containerMousedownHandler: null,
-    _containerMousemoveHandler: null,
-    _containerMouseupHandler: null,
-    _docMouseupHandler: null,
     _areaLabel: null, // 区域大小标签
+    _searchMarker: null, // 搜索结果标记点
 
     // 默认中心点：陕西省西安市
     defaultCenter: {
@@ -50,15 +46,18 @@ const BaiduMap = {
             await this.loadScript();
             this.loaded = true;
         }
-
-        // 保存地图容器引用
-        this.mapContainer = document.getElementById(containerId);
         
         // 创建地图实例
         this.map = new BMap.Map(containerId);
         const point = new BMap.Point(this.defaultCenter.lng, this.defaultCenter.lat);
         this.map.centerAndZoom(point, this.defaultZoom);
         this.map.enableScrollWheelZoom(true);
+
+        // 添加缩放控件
+        this.map.addControl(new BMap.NavigationControl({
+            anchor: BMAP_ANCHOR_TOP_LEFT,
+            type: BMAP_NAVIGATION_CONTROL_LARGE
+        }));
 
         console.log('[BaiduMap] 地图初始化完成');
         return this.map;
@@ -97,206 +96,102 @@ const BaiduMap = {
     },
 
     /**
-     * 绑定画框事件（只绑定一次）
-     * 使用DOM事件方式，更可靠
+     * 加载绘图管理器库（DrawingManager）
      */
-    _bindDrawEvents() {
-        if (this._drawEventsBound) return;
-        if (!this.mapContainer) return;
-
-        const self = this;
-
-        // 鼠标按下 - 开始画框
-        this._containerMousedownHandler = function(e) {
-            if (!self.isDrawing) return;
-            
-            // 只响应左键
-            if (e.button !== 0) return;
-            
-            // 阻止默认行为和冒泡
-            e.preventDefault();
-            e.stopPropagation();
-            
-            // 获取鼠标在容器中的像素位置
-            const rect = self.mapContainer.getBoundingClientRect();
-            const pixelX = e.clientX - rect.left;
-            const pixelY = e.clientY - rect.top;
-            
-            // 将像素坐标转换为地图坐标
-            const pixelPoint = new BMap.Pixel(pixelX, pixelY);
-            const mapPoint = self.map.pixelToPoint(pixelPoint);
-            
-            if (!mapPoint) {
-                console.warn('[BaiduMap] 像素坐标转地图坐标失败');
+    loadDrawingManager() {
+        return new Promise((resolve, reject) => {
+            if (this.drawingManagerLoaded && window.BMapLib) {
+                resolve();
                 return;
             }
-            
-            self.isDragging = true;
-            self.drawStartPoint = mapPoint;
-            
-            // 清除已有选框
-            self.clearRectangle();
-            
-            // 创建初始矩形（很小的尺寸）
-            const offset = 0.0001;
-            const startBounds = new BMap.Bounds(
-                new BMap.Point(mapPoint.lng - offset, mapPoint.lat - offset),
-                new BMap.Point(mapPoint.lng + offset, mapPoint.lat + offset)
-            );
-            
-            self.rectangle = new BMap.Rectangle(startBounds, {
-                strokeColor: '#0071e3',
-                strokeWeight: 3,
-                strokeOpacity: 1,
-                strokeStyle: 'solid',
-                fillColor: '#0071e3',
-                fillOpacity: 0.25,
-                enableMassClear: false
-            });
-            
-            self.map.addOverlay(self.rectangle);
-            
-            console.log('[BaiduMap] 开始画框:', mapPoint);
-        };
 
-        // 鼠标移动 - 更新框的大小
-        this._containerMousemoveHandler = function(e) {
-            if (!self.isDrawing || !self.isDragging || !self.drawStartPoint || !self.rectangle) return;
-            
-            e.preventDefault();
-            
-            // 获取鼠标在容器中的像素位置
-            const rect = self.mapContainer.getBoundingClientRect();
-            const pixelX = e.clientX - rect.left;
-            const pixelY = e.clientY - rect.top;
-            
-            // 将像素坐标转换为地图坐标
-            const pixelPoint = new BMap.Pixel(pixelX, pixelY);
-            const mapPoint = self.map.pixelToPoint(pixelPoint);
-            
-            if (!mapPoint) return;
-            
-            // 计算边界
-            const minLng = Math.min(self.drawStartPoint.lng, mapPoint.lng);
-            const minLat = Math.min(self.drawStartPoint.lat, mapPoint.lat);
-            const maxLng = Math.max(self.drawStartPoint.lng, mapPoint.lng);
-            const maxLat = Math.max(self.drawStartPoint.lat, mapPoint.lat);
-            
-            // 确保有最小尺寸
-            const minSize = 0.00005;
-            if (maxLng - minLng < minSize || maxLat - minLat < minSize) return;
-            
-            const bounds = new BMap.Bounds(
-                new BMap.Point(minLng, minLat),
-                new BMap.Point(maxLng, maxLat)
-            );
-            
-            self.rectangle.setBounds(bounds);
-        };
+            // 加载CSS
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'https://api.map.baidu.com/library/DrawingManager/1.4/src/DrawingManager_min.css';
+            document.head.appendChild(css);
 
-        // 鼠标释放 - 完成画框
-        this._containerMouseupHandler = function(e) {
-            if (!self.isDrawing || !self.isDragging) return;
-            
-            e.preventDefault();
-            
-            self.isDragging = false;
-            self.isDrawing = false;
-            self.mapContainer.style.cursor = 'default';
-            
-            if (self.rectangle) {
-                const bounds = self.rectangle.getBounds();
-                const sw = bounds.getSouthWest();
-                const ne = bounds.getNorthEast();
-                
-                // 检查矩形是否有足够大小
-                const size = Math.abs(ne.lng - sw.lng) + Math.abs(ne.lat - sw.lat);
-                if (size < 0.0002) {
-                    // 太小了，清除
-                    console.log('[BaiduMap] 画框太小，已清除');
-                    self.clearRectangle();
-                    return;
-                }
-                
-                console.log('[BaiduMap] 画框完成:', bounds);
-                
-                // 高亮闪烁效果
-                let flashCount = 0;
-                const flashInterval = setInterval(() => {
-                    if (flashCount >= 4 || !self.rectangle) {
-                        clearInterval(flashInterval);
-                        if (self.rectangle) {
-                            self.rectangle.setFillOpacity(0.25);
-                            self.rectangle.setStrokeOpacity(1);
-                        }
-                        return;
-                    }
-                    const opacity = flashCount % 2 === 0 ? 0.45 : 0.25;
-                    const strokeOpacity = flashCount % 2 === 0 ? 1 : 0.6;
-                    self.rectangle.setFillOpacity(opacity);
-                    self.rectangle.setStrokeOpacity(strokeOpacity);
-                    flashCount++;
-                }, 150);
-                
-                // 触发回调
-                if (self.onBoundsChange) {
-                    self.onBoundsChange(bounds);
-                }
-                
-                // 启用编辑（拖动、调整大小）
-                try {
-                    self.rectangle.enableEditing();
-                    
-                    // 监听编辑事件
-                    self.rectangle.addEventListener('lineupdate', function() {
-                        if (self.onBoundsChange && self.rectangle) {
-                            self.onBoundsChange(self.rectangle.getBounds());
-                        }
-                    });
-                } catch (err) {
-                    console.warn('[BaiduMap] 启用编辑失败:', err);
-                }
-                
-                // 显示区域大小标签
-                self._updateAreaLabel(bounds);
-            }
-            
-            self.drawStartPoint = null;
-        };
-
-        // 文档级别的 mouseup，防止拖到地图外释放导致状态异常
-        this._docMouseupHandler = function(e) {
-            if (self.isDrawing && self.isDragging) {
-                self._containerMouseupHandler(e);
-            }
-        };
-
-        // 绑定DOM事件
-        this.mapContainer.addEventListener('mousedown', this._containerMousedownHandler);
-        this.mapContainer.addEventListener('mousemove', this._containerMousemoveHandler);
-        this.mapContainer.addEventListener('mouseup', this._containerMouseupHandler);
-        document.addEventListener('mouseup', this._docMouseupHandler);
-
-        this._drawEventsBound = true;
-        console.log('[BaiduMap] 画框事件绑定完成（DOM事件方式）');
+            // 加载JS
+            const js = document.createElement('script');
+            js.src = 'https://api.map.baidu.com/library/DrawingManager/1.4/src/DrawingManager_min.js';
+            js.onload = () => {
+                this.drawingManagerLoaded = true;
+                console.log('[BaiduMap] DrawingManager库加载完成');
+                resolve();
+            };
+            js.onerror = () => {
+                reject(new Error('DrawingManager库加载失败'));
+            };
+            document.body.appendChild(js);
+        });
     },
 
     /**
-     * 启用画框模式
+     * 初始化绘图管理器
      */
-    enableDrawing() {
-        if (!this.map || !this.mapContainer) return;
+    async initDrawingManager() {
+        if (this.drawingManager) return;
 
-        // 确保事件已绑定
-        this._bindDrawEvents();
+        await this.loadDrawingManager();
+
+        const self = this;
+
+        this.drawingManager = new BMapLib.DrawingManager(this.map, {
+            isOpen: false,
+            enableDrawingTool: false,
+            rectangleOptions: {
+                strokeColor: '#0071e3',
+                strokeWeight: 3,
+                strokeOpacity: 1,
+                fillColor: '#0071e3',
+                fillOpacity: 0.25
+            }
+        });
+
+        // 监听矩形绘制完成事件
+        this.drawingManager.addEventListener('rectanglecomplete', function(rect) {
+            // 关闭绘图模式
+            self.drawingManager.close();
+            self.isDrawing = false;
+
+            // 保存矩形
+            self.rectangle = rect;
+
+            // 获取边界
+            const bounds = rect.getBounds();
+            console.log('[BaiduMap] 画框完成:', bounds);
+
+            // 显示区域大小标签
+            self._updateAreaLabel(bounds);
+
+            // 触发回调
+            if (self.onBoundsChange) {
+                self.onBoundsChange(bounds);
+            }
+        });
+
+        console.log('[BaiduMap] 绘图管理器初始化完成');
+    },
+
+    /**
+     * 启用画框模式（使用官方DrawingManager）
+     */
+    async enableDrawing() {
+        if (!this.map) return;
+
+        // 确保绘图管理器已初始化
+        if (!this.drawingManager) {
+            await this.initDrawingManager();
+        }
 
         // 清除已有选框
         this.clearRectangle();
 
+        // 设置绘制模式为矩形
+        this.drawingManager.setDrawingMode(BMAP_DRAWING_RECTANGLE);
+        this.drawingManager.open();
         this.isDrawing = true;
-        this.isDragging = false;
-        this.mapContainer.style.cursor = 'crosshair';
-        
+
         console.log('[BaiduMap] 已启用画框模式');
     },
 
@@ -304,12 +199,10 @@ const BaiduMap = {
      * 禁用画框模式
      */
     disableDrawing() {
-        this.isDrawing = false;
-        this.isDragging = false;
-        this.drawStartPoint = null;
-        if (this.mapContainer) {
-            this.mapContainer.style.cursor = 'default';
+        if (this.drawingManager) {
+            this.drawingManager.close();
         }
+        this.isDrawing = false;
     },
 
     /**
@@ -406,11 +299,6 @@ const BaiduMap = {
      */
     clearRectangle() {
         if (this.rectangle && this.map) {
-            try {
-                this.rectangle.disableEditing();
-            } catch (e) {
-                // 忽略错误
-            }
             this.map.removeOverlay(this.rectangle);
             this.rectangle = null;
         }

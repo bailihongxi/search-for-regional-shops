@@ -546,7 +546,7 @@ const MapPage = {
         const zoom = BaiduMap.map.getZoom();
         const maxZoom = BaiduMap.map.getMaxZoom ? BaiduMap.map.getMaxZoom() : 19;
         
-        // 当缩放级别达到最大级别-2以上时，启用画框按钮
+        // 当缩放级别达到最大级别-3以上时，启用画框按钮
         const minDrawZoom = maxZoom - 3;
         const canDraw = zoom >= minDrawZoom;
         
@@ -649,7 +649,7 @@ const MapPage = {
     /**
      * 开始画框
      */
-    startDrawing() {
+    async startDrawing() {
         if (!this.mapInited) {
             UI.toast('地图未加载', 'warning');
             return;
@@ -663,9 +663,16 @@ const MapPage = {
             UI.toast('已取消画框模式', 'info');
         } else {
             // 进入画框模式
-            BaiduMap.enableDrawing();
             this.updateDrawButtonState(true);
-            UI.toast('在地图上拖动鼠标画框，松开完成选择', 'info');
+            UI.toast('正在加载绘图工具...', 'info');
+            try {
+                await BaiduMap.enableDrawing();
+                UI.toast('在地图上拖动鼠标画框，松开完成选择', 'info');
+            } catch (err) {
+                console.error('启用画框失败:', err);
+                this.updateDrawButtonState(false);
+                UI.toast('绘图工具加载失败', 'error');
+            }
         }
     },
     

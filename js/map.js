@@ -487,7 +487,9 @@ const BaiduMap = {
                 new BMap.Point(bounds.ne.lng, bounds.ne.lat)
             );
 
-            localSearch.searchInBounds(keyword === 'all' ? '' : keyword, searchBounds, {
+            // 如果关键词为空或'all'，使用默认搜索词
+            const searchKeyword = (keyword === 'all' || !keyword) ? '店铺' : keyword;
+            localSearch.searchInBounds(searchKeyword, searchBounds, {
                 pageCapacity: pageSize
             });
         });
@@ -686,7 +688,9 @@ const BaiduMap = {
             });
 
             // 圆形范围搜索
-            localSearch.searchNearby(keyword, centerPoint, radius, {
+            // 如果关键词为空，使用默认搜索词
+            const searchKeyword = keyword || '店铺';
+            localSearch.searchNearby(searchKeyword, centerPoint, radius, {
                 pageCapacity: pageSize
             });
         });

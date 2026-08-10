@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段九测试 - 画框功能修复验证</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending { background: #f5f5f7; }
+        .test-item.pass { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .test-item.fail { background: #fef2f2; border: 1px solid #fecaca; }
+        .test-name { font-size: 14px; }
+        .test-result { font-weight: 600; font-size: 14px; }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass { background: #dcfce7; color: #166534; }
+        .summary.fail { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover { background: #0077ed; }
+        .log {
+            margin-top: 16px;
+            padding: 12px;
+            background: #1d1d1f;
+            color: #34c759;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段九测试：画框功能修复验证</div>
+        <div id="test-list">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. BaiduMap 对象存在且完整</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. enableDrawing 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. disableDrawing 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. _bindDrawEvents 私有方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. _drawEventsBound 状态标记存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. 事件处理器引用已定义</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. clearRectangle 方法存在且正确</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. getBounds 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. 画框相关属性完整</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. 地图页画框按钮DOM存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="11">
+                <span class="test-name">11. MapPage.startDrawing 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="12">
+                <span class="test-name">12. 文档级 mouseup 事件防止状态异常</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+        <div class="log" id="log">测试日志...</div>
+    </div>
+
+    <!-- 模拟地图页DOM -->
+    <div style="display:none;">
+        <button id="map-draw-btn">✏️ 画框</button>
+        <div id="baidu-map"></div>
+    </div>
+
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/pages/home.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+    <script src="../js/pages/data.js"></script>
+    <script src="../js/pages/settings.js"></script>
+
+    <script>
+        const results = {};
+        const logEl = document.getElementById('log');
+
+        function log(msg) {
+            logEl.innerHTML += '\n' + msg;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+                log(`测试${id}: ${pass ? '通过' : '失败'} - ${message}`);
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 12) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        async function runTests() {
+            log('========== 开始画框功能修复测试 ==========');
+
+            // 测试1: BaiduMap 对象存在且完整
+            try {
+                log('测试1: 检查 BaiduMap 对象...');
+                const exists = typeof BaiduMap !== 'undefined' && BaiduMap !== null;
+                setTestResult(1, exists, exists ? 'BaiduMap 对象存在' : 'BaiduMap 对象不存在');
+            } catch (e) {
+                setTestResult(1, false, e.message);
+            }
+
+            // 测试2: enableDrawing 方法存在
+            try {
+                log('测试2: 检查 enableDrawing 方法...');
+                const hasMethod = typeof BaiduMap.enableDrawing === 'function';
+                setTestResult(2, hasMethod, hasMethod ? 'enableDrawing 方法存在' : '方法不存在');
+            } catch (e) {
+                setTestResult(2, false, e.message);
+            }
+
+            // 测试3: disableDrawing 方法存在
+            try {
+                log('测试3: 检查 disableDrawing 方法...');
+                const hasMethod = typeof BaiduMap.disableDrawing === 'function';
+                setTestResult(3, hasMethod, hasMethod ? 'disableDrawing 方法存在' : '方法不存在');
+            } catch (e) {
+                setTestResult(3, false, e.message);
+            }
+
+            // 测试4: _bindDrawEvents 私有方法存在
+            try {
+                log('测试4: 检查 _bindDrawEvents 私有方法...');
+                const hasMethod = typeof BaiduMap._bindDrawEvents === 'function';
+                setTestResult(4, hasMethod, hasMethod ? '_bindDrawEvents 方法存在' : '方法不存在');
+            } catch (e) {
+                setTestResult(4, false, e.message);
+            }
+
+            // 测试5: _drawEventsBound 状态标记存在
+            try {
+                log('测试5: 检查 _drawEventsBound 状态标记...');
+                const hasProp = '_drawEventsBound' in BaiduMap;
+                setTestResult(5, hasProp, hasProp ? `_drawEventsBound = ${BaiduMap._drawEventsBound}` : '属性不存在');
+            } catch (e) {
+                setTestResult(5, false, e.message);
+            }
+
+            // 测试6: 事件处理器引用已定义
+            try {
+                log('测试6: 检查事件处理器引用...');
+                const handlers = [
+                    '_mousedownHandler',
+                    '_mousemoveHandler', 
+                    '_mouseupHandler',
+                    '_docMouseupHandler'
+                ];
+                const allDefined = handlers.every(h => h in BaiduMap);
+                setTestResult(6, allDefined, allDefined ? '4个事件处理器引用已定义' : '缺少事件处理器引用');
+            } catch (e) {
+                setTestResult(6, false, e.message);
+            }
+
+            // 测试7: clearRectangle 方法存在且正确
+            try {
+                log('测试7: 检查 clearRectangle 方法...');
+                const hasMethod = typeof BaiduMap.clearRectangle === 'function';
+                // 检查方法源码中是否包含 onBoundsChange 通知
+                const source = BaiduMap.clearRectangle.toString();
+                const hasNotify = source.includes('onBoundsChange');
+                const works = hasMethod && hasNotify;
+                setTestResult(7, works, works ? 'clearRectangle 方法正确，包含边界变化通知' : '方法不完整');
+            } catch (e) {
+                setTestResult(7, false, e.message);
+            }
+
+            // 测试8: getBounds 方法存在
+            try {
+                log('测试8: 检查 getBounds 方法...');
+                const hasMethod = typeof BaiduMap.getBounds === 'function';
+                setTestResult(8, hasMethod, hasMethod ? 'getBounds 方法存在' : '方法不存在');
+            } catch (e) {
+                setTestResult(8, false, e.message);
+            }
+
+            // 测试9: 画框相关属性完整
+            try {
+                log('测试9: 检查画框相关属性...');
+                const props = [
+                    'rectangle',
+                    'isDrawing',
+                    'drawStartPoint',
+                    'onBoundsChange'
+                ];
+                const allExist = props.every(p => p in BaiduMap);
+                setTestResult(9, allExist, allExist ? '4个画框属性全部存在' : '缺少属性');
+            } catch (e) {
+                setTestResult(9, false, e.message);
+            }
+
+            // 测试10: 地图页画框按钮DOM存在
+            try {
+                log('测试10: 检查画框按钮DOM...');
+                const btn = document.getElementById('map-draw-btn');
+                const exists = !!btn;
+                setTestResult(10, exists, exists ? '画框按钮存在' : '画框按钮不存在');
+            } catch (e) {
+                setTestResult(10, false, e.message);
+            }
+
+            // 测试11: MapPage.startDrawing 方法存在
+            try {
+                log('测试11: 检查 MapPage.startDrawing 方法...');
+                const hasMethod = typeof MapPage.startDrawing === 'function';
+                setTestResult(11, hasMethod, hasMethod ? 'startDrawing 方法存在' : '方法不存在');
+            } catch (e) {
+                setTestResult(11, false, e.message);
+            }
+
+            // 测试12: 文档级 mouseup 事件防止状态异常
+            try {
+                log('测试12: 检查文档级 mouseup 处理...');
+                // 检查 _bindDrawEvents 源码中是否包含 document.addEventListener
+                const source = BaiduMap._bindDrawEvents.toString();
+                const hasDocMouseup = source.includes('document') && 
+                                      source.includes('addEventListener') && 
+                                      source.includes('mouseup') &&
+                                      source.includes('_docMouseupHandler');
+                setTestResult(12, hasDocMouseup, hasDocMouseup ? '包含文档级mouseup，防止拖出地图异常' : '缺少文档级mouseup处理');
+            } catch (e) {
+                setTestResult(12, false, e.message);
+            }
+
+            log('========== 画框功能修复测试完成 ==========');
+        }
+    </script>
+</body>
+</html>

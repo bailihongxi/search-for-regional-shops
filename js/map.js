@@ -18,6 +18,11 @@ const BaiduMap = {
     isDrawing: false, // 是否正在画框
     drawStartPoint: null,
     onBoundsChange: null, // 选框变化回调
+    _drawEventsBound: false, // 事件是否已绑定
+    _mousedownHandler: null,
+    _mousemoveHandler: null,
+    _mouseupHandler: null,
+    _docMouseupHandler: null,
 
     // 默认中心点：陕西省西安市
     defaultCenter: {
@@ -86,76 +91,135 @@ const BaiduMap = {
     },
 
     /**
-     * 启用画框模式
+     * 绑定画框事件（只绑定一次）
      */
-    enableDrawing() {
-        if (!this.map) return;
-
-        this.isDrawing = true;
-        this.map.setDefaultCursor('crosshair');
-        
-        // 清除已有选框
-        this.clearRectangle();
+    _bindDrawEvents() {
+        if (this._drawEventsBound) return;
 
         const self = this;
 
-        this.map.addEventListener('mousedown', function(e) {
+        this._mousedownHandler = function(e) {
             if (!self.isDrawing) return;
+            
+            // 只响应左键
+            if (e.which !== undefined && e.which !== 1) return;
+            if (e.button !== undefined && e.button !== 0) return;
+
             self.drawStartPoint = e.point;
             
-            // 创建矩形
-            self.rectangle = new BMap.Rectangle(
-                new BMap.Bounds(e.point, e.point),
-                {
-                    strokeColor: '#0071e3',
-                    strokeWeight: 2,
-                    strokeOpacity: 0.8,
-                    fillColor: '#0071e3',
-                    fillOpacity: 0.15,
-                    enableEditing: true
-                }
+            // 清除已有选框
+            self.clearRectangle();
+            
+            // 创建一个很小的初始矩形（避免0尺寸问题）
+            const offset = 0.0001;
+            const startBounds = new BMap.Bounds(
+                new BMap.Point(e.point.lng - offset, e.point.lat - offset),
+                new BMap.Point(e.point.lng + offset, e.point.lat + offset)
             );
+            
+            self.rectangle = new BMap.Rectangle(startBounds, {
+                strokeColor: '#0071e3',
+                strokeWeight: 2,
+                strokeOpacity: 0.9,
+                fillColor: '#0071e3',
+                fillOpacity: 0.15,
+                enableMassClear: false
+            });
+            
             self.map.addOverlay(self.rectangle);
-        });
+        };
 
-        this.map.addEventListener('mousemove', function(e) {
+        this._mousemoveHandler = function(e) {
             if (!self.isDrawing || !self.drawStartPoint || !self.rectangle) return;
             
+            const minLng = Math.min(self.drawStartPoint.lng, e.point.lng);
+            const minLat = Math.min(self.drawStartPoint.lat, e.point.lat);
+            const maxLng = Math.max(self.drawStartPoint.lng, e.point.lng);
+            const maxLat = Math.max(self.drawStartPoint.lat, e.point.lat);
+            
+            // 确保有最小尺寸
+            const minSize = 0.0001;
+            if (maxLng - minLng < minSize || maxLat - minLat < minSize) return;
+            
             const bounds = new BMap.Bounds(
-                new BMap.Point(
-                    Math.min(self.drawStartPoint.lng, e.point.lng),
-                    Math.min(self.drawStartPoint.lat, e.point.lat)
-                ),
-                new BMap.Point(
-                    Math.max(self.drawStartPoint.lng, e.point.lng),
-                    Math.max(self.drawStartPoint.lat, e.point.lat)
-                )
+                new BMap.Point(minLng, minLat),
+                new BMap.Point(maxLng, maxLat)
             );
             self.rectangle.setBounds(bounds);
-        });
+        };
 
-        this.map.addEventListener('mouseup', function(e) {
+        this._mouseupHandler = function(e) {
             if (!self.isDrawing) return;
+            
             self.isDrawing = false;
             self.map.setDefaultCursor('default');
             
             if (self.rectangle) {
                 const bounds = self.rectangle.getBounds();
+                const sw = bounds.getSouthWest();
+                const ne = bounds.getNorthEast();
+                
+                // 检查矩形是否有足够大小
+                const size = Math.abs(ne.lng - sw.lng) + Math.abs(ne.lat - sw.lat);
+                if (size < 0.0005) {
+                    // 太小了，清除
+                    self.clearRectangle();
+                    return;
+                }
+                
                 if (self.onBoundsChange) {
                     self.onBoundsChange(bounds);
                 }
                 
                 // 启用编辑（拖动、调整大小）
-                self.rectangle.enableEditing();
-                
-                // 监听编辑事件
-                self.rectangle.addEventListener('lineupdate', function() {
-                    if (self.onBoundsChange) {
-                        self.onBoundsChange(self.rectangle.getBounds());
-                    }
-                });
+                try {
+                    self.rectangle.enableEditing();
+                    
+                    // 监听编辑事件
+                    self.rectangle.addEventListener('lineupdate', function() {
+                        if (self.onBoundsChange && self.rectangle) {
+                            self.onBoundsChange(self.rectangle.getBounds());
+                        }
+                    });
+                } catch (err) {
+                    console.warn('[BaiduMap] 启用编辑失败:', err);
+                }
             }
-        });
+            
+            self.drawStartPoint = null;
+        };
+
+        // 文档级别的 mouseup，防止拖到地图外释放导致状态异常
+        this._docMouseupHandler = function(e) {
+            if (self.isDrawing && self.drawStartPoint) {
+                self._mouseupHandler(e);
+            }
+        };
+
+        this.map.addEventListener('mousedown', this._mousedownHandler);
+        this.map.addEventListener('mousemove', this._mousemoveHandler);
+        this.map.addEventListener('mouseup', this._mouseupHandler);
+        document.addEventListener('mouseup', this._docMouseupHandler);
+
+        this._drawEventsBound = true;
+    },
+
+    /**
+     * 启用画框模式
+     */
+    enableDrawing() {
+        if (!this.map) return;
+
+        // 确保事件已绑定
+        this._bindDrawEvents();
+
+        // 清除已有选框
+        this.clearRectangle();
+
+        this.isDrawing = true;
+        this.map.setDefaultCursor('crosshair');
+        
+        console.log('[BaiduMap] 已启用画框模式');
     },
 
     /**
@@ -163,6 +227,7 @@ const BaiduMap = {
      */
     disableDrawing() {
         this.isDrawing = false;
+        this.drawStartPoint = null;
         if (this.map) {
             this.map.setDefaultCursor('default');
         }
@@ -181,10 +246,20 @@ const BaiduMap = {
      */
     clearRectangle() {
         if (this.rectangle && this.map) {
+            try {
+                this.rectangle.disableEditing();
+            } catch (e) {
+                // 忽略错误
+            }
             this.map.removeOverlay(this.rectangle);
             this.rectangle = null;
         }
         this.drawStartPoint = null;
+        
+        // 通知边界变化
+        if (this.onBoundsChange) {
+            this.onBoundsChange(null);
+        }
     },
 
     /**

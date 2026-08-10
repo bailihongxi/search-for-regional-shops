@@ -170,7 +170,8 @@ const DataPage = {
             const kw = this.searchKeyword.toLowerCase();
             filtered = filtered.filter(poi => 
                 poi.name.toLowerCase().includes(kw) ||
-                poi.address.toLowerCase().includes(kw)
+                poi.address.toLowerCase().includes(kw) ||
+                (poi.phone && poi.phone.toLowerCase().includes(kw))
             );
         }
 
@@ -209,6 +210,7 @@ const DataPage = {
                     <td>${index + 1}</td>
                     <td style="font-weight: 500; color: #1d1d1f;">${poi.name}</td>
                     <td style="color: #86868b;">${poi.address || '-'}</td>
+                    <td style="color: #0071e3;">${poi.phone || '-'}</td>
                     <td>
                         <span style="background: #f0f0f2; padding: 2px 8px; border-radius: 4px; font-size: 12px;">
                             ${poi.category || '-'}
@@ -253,7 +255,8 @@ const DataPage = {
             const columns = [
                 { key: 'name', label: '名称' },
                 { key: 'address', label: '地址' },
-                { key: 'category', label: '类别' },
+                { key: 'phone', label: '电话' },
+                { key: 'category', label: '店铺类型' },
                 { key: 'lat', label: '纬度' },
                 { key: 'lng', label: '经度' },
                 { key: 'timestamp', label: '提取时间' }

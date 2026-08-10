@@ -258,6 +258,7 @@ const DB = {
                             uid: uid,
                             name: poi.name || '',
                             address: poi.address || '',
+                            phone: poi.phone || poi.phoneNumber || poi.tel || '',
                             category: poi.category || poi.type || '',
                             lat: poi.lat || poi.location?.lat || 0,
                             lng: poi.lng || poi.location?.lng || 0,

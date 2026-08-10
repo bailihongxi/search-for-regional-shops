@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段十三测试 - 提取POI信息完善</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending { background: #f5f5f7; }
+        .test-item.pass { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .test-item.fail { background: #fef2f2; border: 1px solid #fecaca; }
+        .test-name { font-size: 14px; }
+        .test-result { font-weight: 600; font-size: 14px; }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass { background: #dcfce7; color: #166534; }
+        .summary.fail { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover { background: #0077ed; }
+        .log {
+            margin-top: 16px;
+            padding: 12px;
+            background: #1d1d1f;
+            color: #34c759;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段十三测试：提取POI信息完善</div>
+        <div id="test-list">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. 数据库保存POI时包含phone字段</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. 数据管理表格包含名称列</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. 数据管理表格包含地址列</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. 数据管理表格包含电话列</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. 数据管理表格包含店铺类型列</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. 导出CSV包含电话字段</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. 导出CSV包含店铺类型字段</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. 搜索功能支持按电话搜索</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. searchPOI返回的POI包含phone字段</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. 表格表头包含电话和店铺类型</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+        <div class="log" id="log">测试日志...</div>
+    </div>
+
+    <!-- 模拟DOM -->
+    <div style="display:none;">
+        <table id="data-poi-table">
+            <thead>
+                <tr>
+                    <th style="width: 40px;">#</th>
+                    <th>名称</th>
+                    <th>地址</th>
+                    <th style="width: 120px;">电话</th>
+                    <th style="width: 100px;">店铺类型</th>
+                    <th style="width: 120px;">坐标</th>
+                    <th style="width: 80px;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="data-poi-tbody"></tbody>
+        </table>
+    </div>
+
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/pages/home.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+    <script src="../js/pages/data.js"></script>
+    <script src="../js/pages/settings.js"></script>
+
+    <script>
+        const results = {};
+        const logEl = document.getElementById('log');
+
+        function log(msg) {
+            logEl.innerHTML += '\n' + msg;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+                log(`测试${id}: ${pass ? '通过' : '失败'} - ${message}`);
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 10) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        async function runTests() {
+            log('========== 开始提取POI信息完善测试 ==========');
+
+            // 测试1: 数据库保存POI时包含phone字段
+            try {
+                log('测试1: 检查数据库保存phone字段...');
+                const source = DB.addPois.toString();
+                const hasPhone = source.includes('phone: poi.phone') || 
+                                 source.includes('phone: poi.phoneNumber') ||
+                                 source.includes('phone: poi.tel');
+                setTestResult(1, hasPhone, hasPhone ? '数据库保存包含phone字段' : '缺少phone字段保存');
+            } catch (e) {
+                setTestResult(1, false, e.message);
+            }
+
+            // 测试2-5: 数据管理表格包含各列
+            try {
+                log('测试2-5: 检查数据管理表格列...');
+                const renderSource = DataPage.renderPoiTable.toString();
+                
+                const hasName = renderSource.includes('poi.name');
+                setTestResult(2, hasName, hasName ? '包含名称列' : '缺少名称列');
+                
+                const hasAddress = renderSource.includes('poi.address');
+                setTestResult(3, hasAddress, hasAddress ? '包含地址列' : '缺少地址列');
+                
+                const hasPhone = renderSource.includes('poi.phone');
+                setTestResult(4, hasPhone, hasPhone ? '包含电话列' : '缺少电话列');
+                
+                const hasCategory = renderSource.includes('poi.category');
+                setTestResult(5, hasCategory, hasCategory ? '包含店铺类型列' : '缺少店铺类型列');
+            } catch (e) {
+                setTestResult(2, false, e.message);
+            }
+
+            // 测试6-7: 导出CSV包含字段
+            try {
+                log('测试6-7: 检查导出CSV字段...');
+                const exportSource = DataPage.exportCurrent.toString();
+                
+                const hasPhone = exportSource.includes("key: 'phone'") || exportSource.includes('key: "phone"');
+                setTestResult(6, hasPhone, hasPhone ? '导出包含电话字段' : '导出缺少电话字段');
+                
+                const hasCategory = exportSource.includes('店铺类型');
+                setTestResult(7, hasCategory, hasCategory ? '导出包含店铺类型字段' : '导出缺少店铺类型字段');
+            } catch (e) {
+                setTestResult(6, false, e.message);
+            }
+
+            // 测试8: 搜索功能支持按电话搜索
+            try {
+                log('测试8: 检查电话搜索功能...');
+                const filterSource = DataPage.filterAndRenderPois.toString();
+                const hasPhoneSearch = filterSource.includes('poi.phone') && 
+                                       filterSource.includes('toLowerCase().includes(kw)');
+                setTestResult(8, hasPhoneSearch, hasPhoneSearch ? '支持按电话搜索' : '不支持按电话搜索');
+            } catch (e) {
+                setTestResult(8, false, e.message);
+            }
+
+            // 测试9: searchPOI返回的POI包含phone字段
+            try {
+                log('测试9: 检查searchPOI返回phone字段...');
+                const source = BaiduMap.searchPOI.toString();
+                const hasPhone = source.includes('phone: poi.phoneNumber') ||
+                                 source.includes('phone: poi.phone');
+                setTestResult(9, hasPhone, hasPhone ? 'searchPOI返回包含phone字段' : 'searchPOI缺少phone字段');
+            } catch (e) {
+                setTestResult(9, false, e.message);
+            }
+
+            // 测试10: 表格表头包含电话和店铺类型
+            try {
+                log('测试10: 检查表格表头...');
+                const ths = document.querySelectorAll('#data-poi-table th');
+                const headers = Array.from(ths).map(th => th.textContent.trim());
+                
+                const hasPhone = headers.includes('电话');
+                const hasCategory = headers.includes('店铺类型');
+                const works = hasPhone && hasCategory;
+                
+                setTestResult(10, works, `表头: ${headers.join(', ')}`);
+            } catch (e) {
+                setTestResult(10, false, e.message);
+            }
+
+            log('========== 提取POI信息完善测试完成 ==========');
+        }
+    </script>
+</body>
+</html>

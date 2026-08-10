@@ -119,10 +119,11 @@ const BaiduMap = {
             
             self.rectangle = new BMap.Rectangle(startBounds, {
                 strokeColor: '#0071e3',
-                strokeWeight: 2,
-                strokeOpacity: 0.9,
+                strokeWeight: 3,
+                strokeOpacity: 1,
+                strokeStyle: 'solid',
                 fillColor: '#0071e3',
-                fillOpacity: 0.15,
+                fillOpacity: 0.25,
                 enableMassClear: false
             });
             
@@ -167,6 +168,24 @@ const BaiduMap = {
                     return;
                 }
                 
+                // 高亮闪烁效果（通过快速改变透明度实现）
+                let flashCount = 0;
+                const flashInterval = setInterval(() => {
+                    if (flashCount >= 4 || !self.rectangle) {
+                        clearInterval(flashInterval);
+                        if (self.rectangle) {
+                            self.rectangle.setFillOpacity(0.25);
+                            self.rectangle.setStrokeOpacity(1);
+                        }
+                        return;
+                    }
+                    const opacity = flashCount % 2 === 0 ? 0.45 : 0.25;
+                    const strokeOpacity = flashCount % 2 === 0 ? 1 : 0.6;
+                    self.rectangle.setFillOpacity(opacity);
+                    self.rectangle.setStrokeOpacity(strokeOpacity);
+                    flashCount++;
+                }, 150);
+                
                 if (self.onBoundsChange) {
                     self.onBoundsChange(bounds);
                 }
@@ -183,6 +202,31 @@ const BaiduMap = {
                     });
                 } catch (err) {
                     console.warn('[BaiduMap] 启用编辑失败:', err);
+                }
+                
+                // 计算并显示区域大小
+                const center = bounds.getCenter();
+                const areaText = self._calculateAreaText(bounds);
+                if (areaText && self._areaLabel) {
+                    self.map.removeOverlay(self._areaLabel);
+                }
+                if (areaText) {
+                    const label = new BMap.Label(areaText, {
+                        position: center,
+                        offset: new BMap.Size(-50, -10)
+                    });
+                    label.setStyle({
+                        color: '#0071e3',
+                        fontSize: '12px',
+                        fontWeight: '600',
+                        border: '1px solid #0071e3',
+                        borderRadius: '4px',
+                        padding: '4px 8px',
+                        backgroundColor: 'rgba(255,255,255,0.95)',
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+                    });
+                    self.map.addOverlay(label);
+                    self._areaLabel = label;
                 }
             }
             
@@ -242,6 +286,53 @@ const BaiduMap = {
     },
 
     /**
+     * 计算区域大小文本
+     */
+    _calculateAreaText(bounds) {
+        if (!bounds || !this.map) return '';
+        
+        try {
+            const sw = bounds.getSouthWest();
+            const ne = bounds.getNorthEast();
+            
+            // 计算宽度和高度（米）
+            const topLeft = new BMap.Point(sw.lng, ne.lat);
+            const topRight = ne;
+            const bottomLeft = sw;
+            
+            const width = this.map.getDistance(topLeft, topRight);
+            const height = this.map.getDistance(topLeft, bottomLeft);
+            
+            // 计算面积
+            const area = width * height;
+            
+            let widthText, heightText, areaText;
+            
+            if (width >= 1000) {
+                widthText = (width / 1000).toFixed(2) + ' km';
+            } else {
+                widthText = Math.round(width) + ' m';
+            }
+            
+            if (height >= 1000) {
+                heightText = (height / 1000).toFixed(2) + ' km';
+            } else {
+                heightText = Math.round(height) + ' m';
+            }
+            
+            if (area >= 1000000) {
+                areaText = (area / 1000000).toFixed(2) + ' km²';
+            } else {
+                areaText = Math.round(area) + ' m²';
+            }
+            
+            return `${widthText} × ${heightText}\n${areaText}`;
+        } catch (e) {
+            return '';
+        }
+    },
+
+    /**
      * 清除选框
      */
     clearRectangle() {
@@ -254,6 +345,13 @@ const BaiduMap = {
             this.map.removeOverlay(this.rectangle);
             this.rectangle = null;
         }
+        
+        // 清除区域大小标签
+        if (this._areaLabel && this.map) {
+            this.map.removeOverlay(this._areaLabel);
+            this._areaLabel = null;
+        }
+        
         this.drawStartPoint = null;
         
         // 通知边界变化
@@ -684,5 +782,8 @@ const BaiduMap = {
     },
 
     // 红点标记数组
-    _redMarkers: []
+    _redMarkers: [],
+    
+    // 区域大小标签
+    _areaLabel: null
 };

@@ -169,25 +169,114 @@ const MapPage = {
     },
     
     /**
-     * 红点点击事件
+     * 红点点击事件 - 弹出详细信息对话框
      */
     onRedMarkerClick(poi, marker) {
         // 检查是否已选择
         const exists = this.selectedPois.find(p => p.uid === poi.uid);
         if (exists) {
-            UI.toast('该POI已选择', 'warning');
+            UI.toast('该商户已添加到数据列表', 'warning');
             return;
         }
+
+        // 弹出商户详细信息对话框
+        this.showPoiDetailModal(poi);
+    },
+
+    /**
+     * 显示商户详细信息对话框
+     */
+    showPoiDetailModal(poi) {
+        const self = this;
         
+        // 构建对话框内容
+        const content = `
+            <div style="padding: 10px 0;">
+                <div style="margin-bottom: 20px;">
+                    <div style="font-size: 18px; font-weight: 600; color: #1d1d1f; margin-bottom: 8px;">
+                        ${poi.name || '未知商户'}
+                    </div>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div style="display: flex; align-items: flex-start;">
+                        <div style="width: 70px; color: #86868b; font-size: 14px; flex-shrink: 0;">📍 地址</div>
+                        <div style="flex: 1; color: #1d1d1f; font-size: 14px; line-height: 1.5;">
+                            ${poi.address || '暂无地址信息'}
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center;">
+                        <div style="width: 70px; color: #86868b; font-size: 14px; flex-shrink: 0;">📞 电话</div>
+                        <div style="flex: 1; color: #1d1d1f; font-size: 14px;">
+                            ${poi.phone || '暂无电话信息'}
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center;">
+                        <div style="width: 70px; color: #86868b; font-size: 14px; flex-shrink: 0;">🏷️ 标签</div>
+                        <div style="flex: 1;">
+                            ${poi.category ? `
+                                <span style="display: inline-block; padding: 4px 10px; background: #e8f0fe; color: #0071e3; border-radius: 12px; font-size: 12px; font-weight: 500;">
+                                    ${poi.category}
+                                </span>
+                            ` : '<span style="color: #86868b; font-size: 14px;">暂无标签</span>'}
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center;">
+                        <div style="width: 70px; color: #86868b; font-size: 14px; flex-shrink: 0;">🌍 坐标</div>
+                        <div style="flex: 1; color: #86868b; font-size: 13px; font-family: monospace;">
+                            ${poi.lng?.toFixed(6) || '?'}, ${poi.lat?.toFixed(6) || '?'}
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #e5e5e5; color: #86868b; font-size: 13px;">
+                    点击「添加到数据」按钮，将此商户信息保存到数据管理页面
+                </div>
+            </div>
+        `;
+
+        UI.modal('🏪 商户详细信息', content, [
+            {
+                text: '取消',
+                type: 'secondary',
+                onClick: () => {
+                    UI.closeModal();
+                }
+            },
+            {
+                text: '➕ 添加到数据',
+                type: 'primary',
+                onClick: () => {
+                    self.addPoiToSelected(poi);
+                    UI.closeModal();
+                }
+            }
+        ]);
+    },
+
+    /**
+     * 添加POI到已选列表
+     */
+    addPoiToSelected(poi) {
+        // 检查是否已选择
+        const exists = this.selectedPois.find(p => p.uid === poi.uid);
+        if (exists) {
+            UI.toast('该商户已在列表中', 'warning');
+            return;
+        }
+
         // 添加到已选列表
         this.selectedPois.push(poi);
-        
+
         // 设置标记为已选中状态
         BaiduMap.setMarkerSelected(poi.uid);
-        
+
         // 更新状态栏
         this.updateSelectedCount();
-        
+
         UI.toast(`已添加：${poi.name}`, 'success');
     },
     

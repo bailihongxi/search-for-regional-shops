@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段17：鼠标点选功能测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f7; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #1d1d1f; margin-bottom: 20px; font-size: 24px; }
+        .summary { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .summary h2 { font-size: 18px; margin-bottom: 15px; color: #1d1d1f; }
+        .stats { display: flex; gap: 20px; flex-wrap: wrap; }
+        .stat { text-align: center; padding: 15px 25px; border-radius: 8px; min-width: 120px; }
+        .stat.passed { background: #d4edda; color: #155724; }
+        .stat.failed { background: #f8d7da; color: #721c24; }
+        .stat .number { font-size: 32px; font-weight: bold; }
+        .stat .label { font-size: 14px; margin-top: 5px; }
+        .test-list { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .test-item { padding: 15px; border-bottom: 1px solid #e5e5e5; display: flex; align-items: center; }
+        .test-item:last-child { border-bottom: none; }
+        .test-status { width: 24px; height: 24px; border-radius: 50%; margin-right: 15px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px; }
+        .test-status.pass { background: #34c759; }
+        .test-status.fail { background: #ff3b30; }
+        .test-name { flex: 1; font-weight: 500; color: #1d1d1f; }
+        .test-result { color: #86868b; font-size: 14px; }
+        .test-log { margin-top: 10px; padding: 10px; background: #f5f5f7; border-radius: 6px; font-family: monospace; font-size: 12px; color: #555; max-height: 100px; overflow-y: auto; white-space: pre-wrap; }
+        .test-item.expanded .test-log { display: block; }
+        .test-item .test-log { display: none; }
+        #map-container { width: 100%; height: 400px; border-radius: 12px; margin-bottom: 20px; }
+        .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: #0071e3; color: white; }
+        .btn-primary:hover { background: #0077ed; }
+        .btn-secondary { background: #e8e8ed; color: #1d1d1f; }
+        .btn-secondary:hover { background: #d8d8dd; }
+        .status-bar { background: white; border-radius: 8px; padding: 15px; margin-bottom: 20px; font-size: 14px; color: #555; }
+        .status-bar span { margin-right: 20px; }
+        .status-bar .value { font-weight: 600; color: #0071e3; }
+
+        /* Modal 弹窗样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal {
+            background: white;
+            border-radius: 12px;
+            min-width: 400px;
+            max-width: 90%;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.show .modal {
+            transform: scale(1);
+        }
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #1d1d1f;
+        }
+        .modal-body {
+            padding: 24px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #e5e5e5;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #0071e3;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0077ed;
+        }
+        .btn-secondary {
+            background: #e8e8ed;
+            color: #1d1d1f;
+        }
+        .btn-secondary:hover {
+            background: #d8d8dd;
+        }
+
+        /* Toast 样式 */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease;
+            max-width: 300px;
+        }
+        .toast.success { background: #34c759; }
+        .toast.error { background: #ff3b30; }
+        .toast.warning { background: #ff9500; }
+        .toast.info { background: #0071e3; }
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 阶段17：鼠标点选功能测试</h1>
+        
+        <div class="summary">
+            <h2>测试说明</h2>
+            <p style="color: #666; margin-bottom: 15px;">
+                本测试验证鼠标点选功能，包括：<br>
+                1. 点击红点弹出商户详细信息对话框<br>
+                2. 对话框显示商户名称、地址、电话、标签<br>
+                3. 点击"添加到数据"按钮添加到已选列表<br>
+                4. 已选数据汇总到数据管理页面<br>
+                5. 重复点击提示已添加
+            </p>
+            <div class="stats">
+                <div class="stat passed">
+                    <div class="number" id="passed-count">0</div>
+                    <div class="label">通过</div>
+                </div>
+                <div class="stat failed">
+                    <div class="number" id="failed-count">0</div>
+                    <div class="label">失败</div>
+                </div>
+                <div class="stat" style="background: #e8e8ed; color: #1d1d1f;">
+                    <div class="number" id="total-count">0</div>
+                    <div class="label">总计</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="start-test-btn">开始测试</button>
+            <button class="btn btn-secondary" id="search-test-btn">搜索测试POI</button>
+            <button class="btn btn-secondary" id="test-modal-btn">测试对话框</button>
+            <button class="btn btn-secondary" id="clear-btn">清空已选</button>
+        </div>
+
+        <div class="status-bar">
+            <span>已选数量: <span class="value" id="selected-count">0</span></span>
+            <span>红点数量: <span class="value" id="marker-count">0</span></span>
+            <span>对话框状态: <span class="value" id="modal-status">未显示</span></span>
+        </div>
+
+        <div id="map-container"></div>
+
+        <div class="test-list" id="test-list">
+            <!-- 测试结果将在这里显示 -->
+        </div>
+    </div>
+
+    <!-- 弹窗遮罩 -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">提示</h3>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer" id="modal-footer"></div>
+        </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // 测试用例
+        const testCases = [
+            {
+                name: 'MapPage对象存在',
+                run: () => {
+                    return typeof MapPage !== 'undefined';
+                }
+            },
+            {
+                name: 'onRedMarkerClick方法存在',
+                run: () => {
+                    return typeof MapPage.onRedMarkerClick === 'function';
+                }
+            },
+            {
+                name: 'showPoiDetailModal方法存在',
+                run: () => {
+                    return typeof MapPage.showPoiDetailModal === 'function';
+                }
+            },
+            {
+                name: 'addPoiToSelected方法存在',
+                run: () => {
+                    return typeof MapPage.addPoiToSelected === 'function';
+                }
+            },
+            {
+                name: 'selectedPois数组初始为空',
+                run: () => {
+                    return Array.isArray(MapPage.selectedPois) && MapPage.selectedPois.length === 0;
+                }
+            },
+            {
+                name: 'UI.modal方法存在',
+                run: () => {
+                    return typeof UI.modal === 'function';
+                }
+            },
+            {
+                name: 'UI.toast方法存在',
+                run: () => {
+                    return typeof UI.toast === 'function';
+                }
+            },
+            {
+                name: 'BaiduMap.setMarkerSelected方法存在',
+                run: () => {
+                    return typeof BaiduMap.setMarkerSelected === 'function';
+                }
+            },
+            {
+                name: '测试POI数据结构完整',
+                run: () => {
+                    const testPoi = {
+                        uid: 'test-001',
+                        name: '测试商户',
+                        address: '测试地址',
+                        phone: '13800138000',
+                        category: '餐饮',
+                        lng: 108.9398,
+                        lat: 34.3416
+                    };
+                    return testPoi.uid && testPoi.name && testPoi.address && testPoi.category;
+                }
+            },
+            {
+                name: 'addPoiToSelected能正常添加',
+                run: () => {
+                    const testPoi = {
+                        uid: 'test-add-001',
+                        name: '测试添加商户',
+                        address: '测试地址',
+                        phone: '13800138000',
+                        category: '购物',
+                        lng: 108.9398,
+                        lat: 34.3416
+                    };
+                    const beforeLen = MapPage.selectedPois.length;
+                    MapPage.addPoiToSelected(testPoi);
+                    const afterLen = MapPage.selectedPois.length;
+                    return afterLen === beforeLen + 1;
+                }
+            },
+            {
+                name: '重复添加会被拒绝',
+                run: () => {
+                    const testPoi = {
+                        uid: 'test-duplicate-001',
+                        name: '测试重复商户',
+                        address: '测试地址',
+                        category: '生活服务',
+                        lng: 108.9398,
+                        lat: 34.3416
+                    };
+                    MapPage.addPoiToSelected(testPoi);
+                    const beforeLen = MapPage.selectedPois.length;
+                    MapPage.addPoiToSelected(testPoi);
+                    const afterLen = MapPage.selectedPois.length;
+                    return afterLen === beforeLen;
+                }
+            },
+            {
+                name: 'showPoiDetailModal能正常调用',
+                run: () => {
+                    const testPoi = {
+                        uid: 'test-modal-001',
+                        name: '对话框测试商户',
+                        address: '对话框测试地址',
+                        phone: '13900139000',
+                        category: '酒店',
+                        lng: 108.9398,
+                        lat: 34.3416
+                    };
+                    try {
+                        MapPage.showPoiDetailModal(testPoi);
+                        // 检查对话框是否显示
+                        const overlay = document.getElementById('modal-overlay');
+                        return overlay && overlay.classList.contains('show');
+                    } catch (e) {
+                        return false;
+                    }
+                }
+            },
+            {
+                name: '对话框标题正确',
+                run: () => {
+                    const title = document.getElementById('modal-title');
+                    return title && title.textContent.includes('商户详细信息');
+                }
+            },
+            {
+                name: '对话框包含商户名称',
+                run: () => {
+                    const body = document.getElementById('modal-body');
+                    return body && body.innerHTML.includes('对话框测试商户');
+                }
+            },
+            {
+                name: '对话框包含地址信息',
+                run: () => {
+                    const body = document.getElementById('modal-body');
+                    return body && body.innerHTML.includes('对话框测试地址');
+                }
+            },
+            {
+                name: '对话框包含电话信息',
+                run: () => {
+                    const body = document.getElementById('modal-body');
+                    return body && body.innerHTML.includes('13900139000');
+                }
+            },
+            {
+                name: '对话框包含标签信息',
+                run: () => {
+                    const body = document.getElementById('modal-body');
+                    return body && body.innerHTML.includes('酒店');
+                }
+            },
+            {
+                name: '对话框有添加到数据按钮',
+                run: () => {
+                    const footer = document.getElementById('modal-footer');
+                    return footer && footer.innerHTML.includes('添加到数据');
+                }
+            },
+            {
+                name: '关闭对话框功能正常',
+                run: () => {
+                    UI.closeModal();
+                    const overlay = document.getElementById('modal-overlay');
+                    return overlay && !overlay.classList.contains('show');
+                }
+            },
+            {
+                name: 'updateSelectedCount方法存在',
+                run: () => {
+                    return typeof MapPage.updateSelectedCount === 'function';
+                }
+            }
+        ];
+
+        let passedCount = 0;
+        let failedCount = 0;
+
+        function runTests() {
+            const testList = document.getElementById('test-list');
+            testList.innerHTML = '';
+            passedCount = 0;
+            failedCount = 0;
+
+            testCases.forEach((test, index) => {
+                const testItem = document.createElement('div');
+                testItem.className = 'test-item';
+                
+                let result = false;
+                let errorMsg = '';
+                
+                try {
+                    result = test.run();
+                } catch (e) {
+                    errorMsg = e.message;
+                }
+
+                if (result) {
+                    passedCount++;
+                } else {
+                    failedCount++;
+                }
+
+                testItem.innerHTML = `
+                    <div class="test-status ${result ? 'pass' : 'fail'}">${result ? '✓' : '✗'}</div>
+                    <div class="test-name">${index + 1}. ${test.name}</div>
+                    <div class="test-result">${result ? '通过' : '失败'}</div>
+                    ${errorMsg ? `<div class="test-log">${errorMsg}</div>` : ''}
+                `;
+
+                testItem.addEventListener('click', () => {
+                    testItem.classList.toggle('expanded');
+                });
+
+                testList.appendChild(testItem);
+            });
+
+            document.getElementById('passed-count').textContent = passedCount;
+            document.getElementById('failed-count').textContent = failedCount;
+            document.getElementById('total-count').textContent = testCases.length;
+        }
+
+        // 更新状态显示
+        function updateStatus() {
+            document.getElementById('selected-count').textContent = MapPage.selectedPois.length;
+            document.getElementById('marker-count').textContent = BaiduMap._redMarkers ? BaiduMap._redMarkers.length : 0;
+            
+            const overlay = document.getElementById('modal-overlay');
+            document.getElementById('modal-status').textContent = overlay && overlay.classList.contains('show') ? '显示中' : '未显示';
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', async () => {
+            // 绑定按钮事件
+            document.getElementById('start-test-btn').addEventListener('click', runTests);
+            
+            document.getElementById('test-modal-btn').addEventListener('click', () => {
+                const testPoi = {
+                    uid: 'test-manual-001',
+                    name: '手动测试商户',
+                    address: '手动测试地址',
+                    phone: '13700137000',
+                    category: '餐饮',
+                    lng: 108.9398,
+                    lat: 34.3416
+                };
+                MapPage.showPoiDetailModal(testPoi);
+                updateStatus();
+            });
+
+            document.getElementById('clear-btn').addEventListener('click', () => {
+                MapPage.selectedPois = [];
+                MapPage.updateSelectedCount();
+                updateStatus();
+            });
+
+            document.getElementById('search-test-btn').addEventListener('click', async () => {
+                try {
+                    const pois = await BaiduMap.searchNearbyPOI(108.9398, 34.3416, 1000, '餐饮');
+                    BaiduMap.addRedMarkers(pois, (poi, marker) => {
+                        MapPage.onRedMarkerClick(poi, marker);
+                    });
+                    updateStatus();
+                    UI.toast(`找到 ${pois.length} 个POI`, 'success');
+                } catch (e) {
+                    UI.toast('搜索失败: ' + e.message, 'error');
+                }
+            });
+
+            // 定期更新状态
+            setInterval(updateStatus, 500);
+        });
+    </script>
+
+    <!-- 引入工具类 -->
+    <script src="../js/utils/ui.js"></script>
+    
+    <!-- 引入百度地图封装 -->
+    <script src="../js/map.js"></script>
+    
+    <!-- 引入数据库封装 -->
+    <script src="../js/db.js"></script>
+    
+    <!-- 引入导出工具 -->
+    <script src="../js/utils/export.js"></script>
+    
+    <!-- 引入地图页面 -->
+    <script src="../js/pages/map-page.js"></script>
+
+    <script>
+        // 初始化地图和页面
+        window.addEventListener('load', async () => {
+            try {
+                // 初始化数据库
+                await DB.init();
+                
+                // 初始化地图
+                await BaiduMap.init('map-container', 'mWvuif8l1PF2XKsoV5tYvWKRkXVcERjK');
+                
+                // 初始化地图页面
+                MapPage.init();
+                
+                console.log('初始化成功');
+            } catch (e) {
+                console.error('初始化失败:', e);
+            }
+        });
+    </script>
+</body>
+</html>

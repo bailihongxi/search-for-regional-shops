@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>阶段十四测试 - 画框工具重新设计</title>
+    <style>
+        body {
+            font-family: -apple-system, sans-serif;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-suite {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .test-item.pending { background: #f5f5f7; }
+        .test-item.pass { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .test-item.fail { background: #fef2f2; border: 1px solid #fecaca; }
+        .test-name { font-size: 14px; }
+        .test-result { font-weight: 600; font-size: 14px; }
+        .test-result.pass { color: #16a34a; }
+        .test-result.fail { color: #dc2626; }
+        .test-result.pending { color: #6b7280; }
+        .summary {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .summary.pass { background: #dcfce7; color: #166534; }
+        .summary.fail { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .btn:hover { background: #0077ed; }
+        .log {
+            margin-top: 16px;
+            padding: 12px;
+            background: #1d1d1f;
+            color: #34c759;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-suite">
+        <div class="test-title">🧪 阶段十四测试：画框工具重新设计</div>
+        <div id="test-list">
+            <div class="test-item pending" data-test="1">
+                <span class="test-name">1. 画框按钮存在并绑定事件</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="2">
+                <span class="test-name">2. startDrawing 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="3">
+                <span class="test-name">3. enableDrawing 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="4">
+                <span class="test-name">4. disableDrawing 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="5">
+                <span class="test-name">5. 画框模式切换功能（点击切换状态）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="6">
+                <span class="test-name">6. updateDrawButtonState 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="7">
+                <span class="test-name">7. 框选区域样式正确（蓝色边框+填充）</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="8">
+                <span class="test-name">8. 画框完成后 onBoundsChange 回调</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="9">
+                <span class="test-name">9. clearAll 会禁用画框模式</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="10">
+                <span class="test-name">10. getBounds 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="11">
+                <span class="test-name">11. clearRectangle 方法存在</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+            <div class="test-item pending" data-test="12">
+                <span class="test-name">12. 画框完成后有闪烁动画效果</span>
+                <span class="test-result pending">待测试</span>
+            </div>
+        </div>
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="runTests()">▶️ 运行测试</button>
+        </div>
+        <div id="summary" class="summary" style="display:none;"></div>
+        <div class="log" id="log">测试日志...</div>
+    </div>
+
+    <!-- 模拟DOM -->
+    <div style="display:none;">
+        <button id="map-draw-btn">✏️ 画框</button>
+        <div id="map-status-bounds"></div>
+        <div id="map-selected-count"></div>
+        <div id="map-status-count"></div>
+        <div id="baidu-map"></div>
+    </div>
+
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/pages/home.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+    <script src="../js/pages/data.js"></script>
+    <script src="../js/pages/settings.js"></script>
+
+    <script>
+        const results = {};
+        const logEl = document.getElementById('log');
+
+        function log(msg) {
+            logEl.innerHTML += '\n' + msg;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        function setTestResult(id, pass, message = '') {
+            const item = document.querySelector(`[data-test="${id}"]`);
+            const result = item.querySelector('.test-result');
+            item.classList.remove('pending', 'pass', 'fail');
+            result.classList.remove('pending', 'pass', 'fail');
+            if (pass) {
+                item.classList.add('pass');
+                result.classList.add('pass');
+                result.textContent = '✅ 通过';
+            } else {
+                item.classList.add('fail');
+                result.classList.add('fail');
+                result.textContent = '❌ 失败';
+            }
+            results[id] = pass;
+            if (message) {
+                result.title = message;
+                log(`测试${id}: ${pass ? '通过' : '失败'} - ${message}`);
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = Object.keys(results).length;
+            const passed = Object.values(results).filter(r => r).length;
+            const summary = document.getElementById('summary');
+            if (total === 12) {
+                summary.style.display = 'block';
+                summary.className = 'summary ' + (passed === total ? 'pass' : 'fail');
+                summary.textContent = `测试结果：${passed}/${total} 通过` + (passed === total ? ' 🎉 全部通过！' : '');
+            }
+        }
+
+        function extractRectangleStyle() {
+            const source = BaiduMap._bindDrawEvents.toString();
+            const styles = {};
+            
+            const strokeWeightMatch = source.match(/strokeWeight\s*:\s*(\d+)/);
+            if (strokeWeightMatch) styles.strokeWeight = parseInt(strokeWeightMatch[1]);
+            
+            const fillOpacityMatch = source.match(/fillOpacity\s*:\s*([\d.]+)/);
+            if (fillOpacityMatch) styles.fillOpacity = parseFloat(fillOpacityMatch[1]);
+            
+            const strokeColorMatch = source.match(/strokeColor\s*:\s*['"]([^'"]+)['"]/);
+            if (strokeColorMatch) styles.strokeColor = strokeColorMatch[1];
+            
+            const fillColorMatch = source.match(/fillColor\s*:\s*['"]([^'"]+)['"]/);
+            if (fillColorMatch) styles.fillColor = fillColorMatch[1];
+            
+            return styles;
+        }
+
+        async function runTests() {
+            log('========== 开始画框工具重新设计测试 ==========');
+
+            // 测试1: 画框按钮存在
+            try {
+                log('测试1: 检查画框按钮...');
+                const btn = document.getElementById('map-draw-btn');
+                const hasBtn = !!btn;
+                setTestResult(1, hasBtn, hasBtn ? '画框按钮存在' : '画框按钮不存在');
+            } catch (e) {
+                setTestResult(1, false, e.message);
+            }
+
+            // 测试2: startDrawing 方法存在
+            try {
+                log('测试2: 检查 startDrawing 方法...');
+                const hasMethod = typeof MapPage.startDrawing === 'function';
+                setTestResult(2, hasMethod, hasMethod ? 'startDrawing 方法存在' : 'startDrawing 方法不存在');
+            } catch (e) {
+                setTestResult(2, false, e.message);
+            }
+
+            // 测试3: enableDrawing 方法存在
+            try {
+                log('测试3: 检查 enableDrawing 方法...');
+                const hasMethod = typeof BaiduMap.enableDrawing === 'function';
+                setTestResult(3, hasMethod, hasMethod ? 'enableDrawing 方法存在' : 'enableDrawing 方法不存在');
+            } catch (e) {
+                setTestResult(3, false, e.message);
+            }
+
+            // 测试4: disableDrawing 方法存在
+            try {
+                log('测试4: 检查 disableDrawing 方法...');
+                const hasMethod = typeof BaiduMap.disableDrawing === 'function';
+                setTestResult(4, hasMethod, hasMethod ? 'disableDrawing 方法存在' : 'disableDrawing 方法不存在');
+            } catch (e) {
+                setTestResult(4, false, e.message);
+            }
+
+            // 测试5: 画框模式切换功能
+            try {
+                log('测试5: 检查画框模式切换...');
+                const source = MapPage.startDrawing.toString();
+                const hasToggle = source.includes('isDrawing') && 
+                                 source.includes('disableDrawing') &&
+                                 source.includes('enableDrawing');
+                setTestResult(5, hasToggle, hasToggle ? '支持画框模式切换' : '不支持模式切换');
+            } catch (e) {
+                setTestResult(5, false, e.message);
+            }
+
+            // 测试6: updateDrawButtonState 方法存在
+            try {
+                log('测试6: 检查 updateDrawButtonState 方法...');
+                const hasMethod = typeof MapPage.updateDrawButtonState === 'function';
+                setTestResult(6, hasMethod, hasMethod ? 'updateDrawButtonState 方法存在' : '方法不存在');
+            } catch (e) {
+                setTestResult(6, false, e.message);
+            }
+
+            // 测试7: 框选区域样式
+            try {
+                log('测试7: 检查框选区域样式...');
+                const styles = extractRectangleStyle();
+                const hasBlue = styles.strokeColor && styles.strokeColor.includes('#007');
+                const hasThickBorder = styles.strokeWeight >= 3;
+                const hasFill = styles.fillOpacity >= 0.2;
+                const works = hasBlue && hasThickBorder && hasFill;
+                setTestResult(7, works, 
+                    `边框颜色:${styles.strokeColor}, 边框粗细:${styles.strokeWeight}px, 填充透明度:${styles.fillOpacity}`);
+            } catch (e) {
+                setTestResult(7, false, e.message);
+            }
+
+            // 测试8: onBoundsChange 回调
+            try {
+                log('测试8: 检查 onBoundsChange 回调...');
+                const source = BaiduMap._bindDrawEvents.toString();
+                const hasCallback = source.includes('onBoundsChange') && 
+                                    source.includes('self.onBoundsChange(bounds)');
+                setTestResult(8, hasCallback, hasCallback ? '画框完成后触发 onBoundsChange 回调' : '缺少回调');
+            } catch (e) {
+                setTestResult(8, false, e.message);
+            }
+
+            // 测试9: clearAll 会禁用画框模式
+            try {
+                log('测试9: 检查 clearAll 禁用画框模式...');
+                const source = MapPage.clearAll.toString();
+                const hasDisable = source.includes('disableDrawing');
+                setTestResult(9, hasDisable, hasDisable ? 'clearAll 会禁用画框模式' : 'clearAll 未禁用画框模式');
+            } catch (e) {
+                setTestResult(9, false, e.message);
+            }
+
+            // 测试10: getBounds 方法存在
+            try {
+                log('测试10: 检查 getBounds 方法...');
+                const hasMethod = typeof BaiduMap.getBounds === 'function';
+                setTestResult(10, hasMethod, hasMethod ? 'getBounds 方法存在' : 'getBounds 方法不存在');
+            } catch (e) {
+                setTestResult(10, false, e.message);
+            }
+
+            // 测试11: clearRectangle 方法存在
+            try {
+                log('测试11: 检查 clearRectangle 方法...');
+                const hasMethod = typeof BaiduMap.clearRectangle === 'function';
+                setTestResult(11, hasMethod, hasMethod ? 'clearRectangle 方法存在' : 'clearRectangle 方法不存在');
+            } catch (e) {
+                setTestResult(11, false, e.message);
+            }
+
+            // 测试12: 闪烁动画效果
+            try {
+                log('测试12: 检查闪烁动画效果...');
+                const source = BaiduMap._bindDrawEvents.toString();
+                const hasFlash = source.includes('setInterval') && 
+                                 source.includes('setFillOpacity') &&
+                                 source.includes('flashCount');
+                setTestResult(12, hasFlash, hasFlash ? '包含闪烁动画效果' : '缺少闪烁动画效果');
+            } catch (e) {
+                setTestResult(12, false, e.message);
+            }
+
+            log('========== 画框工具重新设计测试完成 ==========');
+        }
+    </script>
+</body>
+</html>

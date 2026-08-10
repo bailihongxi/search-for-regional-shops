@@ -366,6 +366,9 @@ const MapPage = {
             this.currentBounds = bounds;
             this.updateStatusBounds(bounds);
             
+            // 画框完成，更新按钮状态
+            this.updateDrawButtonState(false);
+            
             // 框选完成后自动搜索区域内POI并显示红点
             if (bounds) {
                 // 延迟一下，等画框动画完成
@@ -427,8 +430,37 @@ const MapPage = {
             UI.toast('地图未加载', 'warning');
             return;
         }
-        BaiduMap.enableDrawing();
-        UI.toast('在地图上拖动鼠标画框', 'info');
+        
+        // 切换画框模式
+        if (BaiduMap.isDrawing) {
+            // 已经在画框模式，取消
+            BaiduMap.disableDrawing();
+            this.updateDrawButtonState(false);
+            UI.toast('已取消画框模式', 'info');
+        } else {
+            // 进入画框模式
+            BaiduMap.enableDrawing();
+            this.updateDrawButtonState(true);
+            UI.toast('在地图上拖动鼠标画框，松开完成选择', 'info');
+        }
+    },
+    
+    /**
+     * 更新画框按钮状态
+     */
+    updateDrawButtonState(isActive) {
+        const btn = document.getElementById('map-draw-btn');
+        if (btn) {
+            if (isActive) {
+                btn.classList.add('btn-primary');
+                btn.classList.remove('btn-secondary');
+                btn.innerHTML = '✏️ 画框中...';
+            } else {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-secondary');
+                btn.innerHTML = '✏️ 画框';
+            }
+        }
     },
 
     /**
@@ -545,9 +577,11 @@ const MapPage = {
         BaiduMap.clearAll();
         BaiduMap.clearSearchMarker();
         BaiduMap.clearRedMarkers();
+        BaiduMap.disableDrawing();
         this.currentBounds = null;
         this.currentSearchLocation = null;
         this.selectedPois = [];
+        this.updateDrawButtonState(false);
         this.updateStatusBounds(null);
         this.updateStatusCount(0);
         this.updateSelectedCount();

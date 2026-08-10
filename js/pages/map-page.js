@@ -219,8 +219,8 @@ const MapPage = {
                             <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">#</th>
                             <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">名称</th>
                             <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">地址</th>
-                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">类别</th>
-                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">距离</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">电话</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">店铺类型</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -232,8 +232,8 @@ const MapPage = {
                     <td style="padding: 8px 10px; color: #86868b;">${index + 1}</td>
                     <td style="padding: 8px 10px; font-weight: 500; color: #1d1d1f;">${poi.name}</td>
                     <td style="padding: 8px 10px; color: #424245;">${poi.address || '-'}</td>
+                    <td style="padding: 8px 10px; color: #0071e3;">${poi.phone || '-'}</td>
                     <td style="padding: 8px 10px; color: #86868b;">${poi.category || '-'}</td>
-                    <td style="padding: 8px 10px; color: #0071e3;">${poi.distance ? poi.distance + 'm' : '-'}</td>
                 </tr>
             `;
         });
@@ -285,14 +285,13 @@ const MapPage = {
         const columns = [
             { key: 'name', label: '名称' },
             { key: 'address', label: '地址' },
-            { key: 'category', label: '类别' },
+            { key: 'phone', label: '电话' },
+            { key: 'category', label: '店铺类型' },
             { key: 'lng', label: '经度' },
-            { key: 'lat', label: '纬度' },
-            { key: 'distance', label: '距离(米)' },
-            { key: 'phone', label: '电话' }
+            { key: 'lat', label: '纬度' }
         ];
         
-        const locationName = this.currentSearchLocation ? this.currentSearchLocation.name : '搜索地点';
+        const locationName = this.currentSearchLocation ? this.currentSearchLocation.name : '框选区域';
         ExportUtil.exportCSV(this.selectedPois, columns, `已选POI_${locationName}_${Date.now()}.csv`);
         
         UI.toast('导出成功', 'success');
@@ -341,13 +340,19 @@ const MapPage = {
             () => {
                 this.selectedPois = [];
                 this.updateSelectedCount();
+                
                 // 重新加载红点（恢复未选中状态）
                 if (this.currentSearchLocation) {
+                    // 搜索地点周边的情况
                     this.searchNearbyAndShowRedMarkers(
                         this.currentSearchLocation.lng,
                         this.currentSearchLocation.lat
                     );
+                } else if (this.currentBounds) {
+                    // 框选区域的情况
+                    this.searchBoundsAndShowRedMarkers(this.currentBounds);
                 }
+                
                 UI.toast('已清空选择', 'success');
             }
         );
@@ -360,7 +365,58 @@ const MapPage = {
         BaiduMap.onBoundsChange = (bounds) => {
             this.currentBounds = bounds;
             this.updateStatusBounds(bounds);
+            
+            // 框选完成后自动搜索区域内POI并显示红点
+            if (bounds) {
+                // 延迟一下，等画框动画完成
+                setTimeout(() => {
+                    this.searchBoundsAndShowRedMarkers(bounds);
+                }, 800);
+            }
         };
+    },
+    
+    /**
+     * 搜索框选区域内的POI并显示红色标记点
+     */
+    async searchBoundsAndShowRedMarkers(bounds) {
+        if (!bounds) return;
+        
+        UI.toast('正在加载区域内POI...', 'info');
+        
+        try {
+            const sw = bounds.getSouthWest ? bounds.getSouthWest() : bounds.sw;
+            const ne = bounds.getNorthEast ? bounds.getNorthEast() : bounds.ne;
+            const boundsObj = {
+                sw: { lng: sw.lng, lat: sw.lat },
+                ne: { lng: ne.lng, lat: ne.lat }
+            };
+            
+            const category = document.getElementById('map-category').value;
+            const keyword = category === 'all' ? '' : category;
+            
+            const pois = await BaiduMap.searchPOI(boundsObj, keyword, (page, total, current) => {
+                this.updateStatusCount(current);
+            });
+            
+            // 添加红色标记点，点击时添加到已选列表
+            BaiduMap.addRedMarkers(pois, (poi, marker) => {
+                this.onRedMarkerClick(poi, marker);
+            });
+            
+            this.updateStatusCount(pois.length);
+            this._lastBoundsPois = pois; // 保存用于清空后重新加载
+            
+            if (pois.length > 0) {
+                UI.toast(`找到 ${pois.length} 个POI，点击红点可选择`, 'success');
+            } else {
+                UI.toast('该区域内未找到POI', 'warning');
+            }
+            
+        } catch (e) {
+            UI.toast('POI加载失败：' + e.message, 'error');
+            console.error('[MapPage] 区域POI搜索失败:', e);
+        }
     },
 
     /**

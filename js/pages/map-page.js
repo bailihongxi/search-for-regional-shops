@@ -206,21 +206,42 @@ const MapPage = {
      */
     showSelectedPois() {
         if (this.selectedPois.length === 0) {
-            UI.toast('还没有选择任何POI', 'warning');
+            UI.toast('暂无数据，请先画框选择区域', 'warning');
             return;
         }
         
+        // 统计各类别数量
+        const categoryStats = {};
+        this.selectedPois.forEach(poi => {
+            const cat = poi.category || '未分类';
+            categoryStats[cat] = (categoryStats[cat] || 0) + 1;
+        });
+        
+        let statsHtml = '';
+        const topCategories = Object.entries(categoryStats)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5);
+        
+        topCategories.forEach(([cat, count]) => {
+            statsHtml += `<span style="background: #f0f0f2; padding: 4px 10px; border-radius: 12px; font-size: 12px; margin-right: 8px; margin-bottom: 4px; display: inline-block;">${cat}: ${count}</span>`;
+        });
+        
         // 生成表格HTML
         let tableHtml = `
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div style="margin-bottom: 16px; padding: 12px; background: #f5f5f7; border-radius: 8px;">
+                <div style="font-size: 14px; font-weight: 600; color: #1d1d1f; margin-bottom: 8px;">📊 数据汇总</div>
+                <div style="font-size: 13px; color: #424245; margin-bottom: 8px;">共找到 <strong style="color: #0071e3;">${this.selectedPois.length}</strong> 家店铺</div>
+                <div>${statsHtml}</div>
+            </div>
+            <div style="max-height: 400px; overflow-y: auto; border: 1px solid #e5e5e7; border-radius: 8px;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                     <thead>
-                        <tr style="background: #f5f5f7; position: sticky; top: 0;">
-                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">#</th>
-                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">名称</th>
-                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">地址</th>
-                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">电话</th>
-                            <th style="padding: 10px; text-align: left; border-bottom: 1px solid #e5e5e7;">店铺类型</th>
+                        <tr style="background: #f5f5f7; position: sticky; top: 0; z-index: 1;">
+                            <th style="padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e5e7; width: 40px;">#</th>
+                            <th style="padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e5e7;">店铺名称</th>
+                            <th style="padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e5e7;">地址</th>
+                            <th style="padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e5e7; width: 110px;">联系电话</th>
+                            <th style="padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e5e7; width: 100px;">店铺类型</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -229,11 +250,11 @@ const MapPage = {
         this.selectedPois.forEach((poi, index) => {
             tableHtml += `
                 <tr style="border-bottom: 1px solid #f0f0f2;">
-                    <td style="padding: 8px 10px; color: #86868b;">${index + 1}</td>
-                    <td style="padding: 8px 10px; font-weight: 500; color: #1d1d1f;">${poi.name}</td>
-                    <td style="padding: 8px 10px; color: #424245;">${poi.address || '-'}</td>
-                    <td style="padding: 8px 10px; color: #0071e3;">${poi.phone || '-'}</td>
-                    <td style="padding: 8px 10px; color: #86868b;">${poi.category || '-'}</td>
+                    <td style="padding: 10px 12px; color: #86868b;">${index + 1}</td>
+                    <td style="padding: 10px 12px; font-weight: 500; color: #1d1d1f;">${poi.name}</td>
+                    <td style="padding: 10px 12px; color: #424245; font-size: 12px;">${poi.address || '-'}</td>
+                    <td style="padding: 10px 12px; color: #0071e3; font-size: 12px;">${poi.phone || '-'}</td>
+                    <td style="padding: 10px 12px;"><span style="background: #e8f4ff; color: #0071e3; padding: 2px 8px; border-radius: 4px; font-size: 11px;">${poi.category || '-'}</span></td>
                 </tr>
             `;
         });
@@ -243,12 +264,13 @@ const MapPage = {
                 </table>
             </div>
             <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e5e7; display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 13px; color: #86868b;">共 ${this.selectedPois.length} 条POI数据</span>
+                <span style="font-size: 13px; color: #86868b;">共 ${this.selectedPois.length} 条店铺数据</span>
+                <span style="font-size: 12px; color: #86868b;">点击「提交保存」将数据保存到本地数据库</span>
             </div>
         `;
         
         UI.modal(
-            '已选POI列表',
+            '📋 显示数据 - 店铺信息汇总',
             tableHtml,
             [
                 {
@@ -266,14 +288,50 @@ const MapPage = {
                     }
                 },
                 {
-                    text: '保存到数据库',
+                    text: '提交保存',
                     type: 'primary',
                     onClick: () => {
-                        this.saveSelectedPois();
+                        this.submitAndSave();
                     }
                 }
             ]
         );
+    },
+    
+    /**
+     * 提交并保存到本地数据库
+     */
+    async submitAndSave() {
+        if (this.selectedPois.length === 0) {
+            UI.toast('没有可提交的数据', 'warning');
+            return;
+        }
+        
+        try {
+            // 生成区域名称
+            let areaName = '框选区域';
+            if (this.currentBounds) {
+                const centerLng = (this.currentBounds.sw.lng + this.currentBounds.ne.lng) / 2;
+                const centerLat = (this.currentBounds.sw.lat + this.currentBounds.ne.lat) / 2;
+                areaName = `区域(${centerLng.toFixed(2)}, ${centerLat.toFixed(2)})`;
+            }
+            
+            const recordId = await DB.addRecord({
+                areaName: areaName,
+                bounds: this.currentBounds,
+                category: '全部类型',
+                poiCount: this.selectedPois.length
+            });
+            
+            await DB.addPois(this.selectedPois, recordId);
+            
+            UI.toast(`提交成功！已保存 ${this.selectedPois.length} 家店铺信息`, 'success');
+            UI.closeModal();
+            
+        } catch (e) {
+            UI.toast('提交失败：' + e.message, 'error');
+            console.error('[MapPage] 提交保存失败:', e);
+        }
     },
     
     /**
@@ -369,14 +427,91 @@ const MapPage = {
             // 画框完成，更新按钮状态
             this.updateDrawButtonState(false);
             
-            // 框选完成后自动搜索区域内POI并显示红点
+            // 框选完成后自动搜索区域内POI并全部选中
             if (bounds) {
                 // 延迟一下，等画框动画完成
                 setTimeout(() => {
-                    this.searchBoundsAndShowRedMarkers(bounds);
+                    this.searchBoundsAndSelectAll(bounds);
                 }, 800);
             }
         };
+        
+        // 监听地图缩放级别变化
+        if (BaiduMap.map) {
+            BaiduMap.map.addEventListener('zoomend', () => {
+                this.updateDrawButtonAvailability();
+            });
+            
+            // 初始化时检查一次
+            this.updateDrawButtonAvailability();
+        }
+    },
+    
+    /**
+     * 根据缩放级别更新画框按钮可用性
+     */
+    updateDrawButtonAvailability() {
+        const btn = document.getElementById('map-draw-btn');
+        if (!btn || !BaiduMap.map) return;
+        
+        const zoom = BaiduMap.map.getZoom();
+        const maxZoom = BaiduMap.map.getMaxZoom ? BaiduMap.map.getMaxZoom() : 19;
+        
+        // 当缩放级别达到最大级别-2以上时，启用画框按钮
+        const minDrawZoom = maxZoom - 3;
+        const canDraw = zoom >= minDrawZoom;
+        
+        btn.disabled = !canDraw;
+        btn.style.opacity = canDraw ? '1' : '0.5';
+        btn.style.cursor = canDraw ? 'pointer' : 'not-allowed';
+        
+        if (!canDraw) {
+            btn.title = `请将地图放大到 ${minDrawZoom} 级以上再使用画框工具（当前 ${zoom} 级）`;
+        } else {
+            btn.title = '';
+        }
+    },
+    
+    /**
+     * 搜索框选区域内所有POI并全部选中
+     */
+    async searchBoundsAndSelectAll(bounds) {
+        if (!bounds) return;
+        
+        UI.toast('正在搜索区域内所有店铺...', 'info');
+        
+        try {
+            // 搜索所有类型的POI
+            const pois = await BaiduMap.searchPOI(bounds, 'all', (page, total, current) => {
+                this.updateStatusCount(current);
+            });
+            
+            // 全部添加到已选列表
+            this.selectedPois = [...pois];
+            this._lastBoundsPois = [...pois];
+            
+            // 在地图上显示红点并全部标记为已选
+            BaiduMap.addRedMarkers(pois, (poi, marker) => {
+                this.onRedMarkerClick(poi, marker);
+            });
+            
+            // 全部标记为已选中（绿色）
+            pois.forEach(poi => {
+                BaiduMap.setMarkerSelected(poi.uid);
+            });
+            
+            this.updateSelectedCount();
+            
+            if (pois.length > 0) {
+                UI.toast(`已找到 ${pois.length} 家店铺，全部已选中`, 'success');
+            } else {
+                UI.toast('该区域内未找到店铺', 'warning');
+            }
+            
+        } catch (e) {
+            console.error('[MapPage] 搜索框选区域POI失败:', e);
+            UI.toast('搜索失败: ' + e.message, 'error');
+        }
     },
     
     /**

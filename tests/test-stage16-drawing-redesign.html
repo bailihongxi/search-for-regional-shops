@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段16：画框功能重新设计测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f7; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #1d1d1f; margin-bottom: 20px; font-size: 24px; }
+        .summary { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .summary h2 { font-size: 18px; margin-bottom: 15px; color: #1d1d1f; }
+        .stats { display: flex; gap: 20px; flex-wrap: wrap; }
+        .stat { text-align: center; padding: 15px 25px; border-radius: 8px; min-width: 120px; }
+        .stat.passed { background: #d4edda; color: #155724; }
+        .stat.failed { background: #f8d7da; color: #721c24; }
+        .stat .number { font-size: 32px; font-weight: bold; }
+        .stat .label { font-size: 14px; margin-top: 5px; }
+        .test-list { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .test-item { padding: 15px; border-bottom: 1px solid #e5e5e5; display: flex; align-items: center; }
+        .test-item:last-child { border-bottom: none; }
+        .test-status { width: 24px; height: 24px; border-radius: 50%; margin-right: 15px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px; }
+        .test-status.pass { background: #34c759; }
+        .test-status.fail { background: #ff3b30; }
+        .test-name { flex: 1; font-weight: 500; color: #1d1d1f; }
+        .test-result { color: #86868b; font-size: 14px; }
+        .test-log { margin-top: 10px; padding: 10px; background: #f5f5f7; border-radius: 6px; font-family: monospace; font-size: 12px; color: #555; max-height: 100px; overflow-y: auto; white-space: pre-wrap; }
+        .test-item.expanded .test-log { display: block; }
+        .test-item .test-log { display: none; }
+        #map-container { width: 100%; height: 400px; border-radius: 12px; margin-bottom: 20px; }
+        .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: #0071e3; color: white; }
+        .btn-primary:hover { background: #0077ed; }
+        .btn-secondary { background: #e8e8ed; color: #1d1d1f; }
+        .btn-secondary:hover { background: #d8d8dd; }
+        .btn.active { background: #34c759; color: white; }
+        .status-bar { background: white; border-radius: 8px; padding: 15px; margin-bottom: 20px; font-size: 14px; color: #555; }
+        .status-bar span { margin-right: 20px; }
+        .status-bar .value { font-weight: 600; color: #0071e3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 阶段16：画框功能重新设计测试</h1>
+        
+        <div class="summary">
+            <h2>测试说明</h2>
+            <p style="color: #666; margin-bottom: 15px;">
+                本测试验证重新设计的画框功能（DOM事件方式），包括：<br>
+                1. 画框模式启用/禁用<br>
+                2. 鼠标拖动画框<br>
+                3. 矩形样式正确<br>
+                4. 区域大小标签显示<br>
+                5. 画框完成回调<br>
+                6. 清除选框功能
+            </p>
+            <div class="stats">
+                <div class="stat passed">
+                    <div class="number" id="passed-count">0</div>
+                    <div class="label">通过</div>
+                </div>
+                <div class="stat failed">
+                    <div class="number" id="failed-count">0</div>
+                    <div class="label">失败</div>
+                </div>
+                <div class="stat" style="background: #e8e8ed; color: #1d1d1f;">
+                    <div class="number" id="total-count">0</div>
+                    <div class="label">总计</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="start-test-btn">开始测试</button>
+            <button class="btn btn-secondary" id="enable-draw-btn">启用画框</button>
+            <button class="btn btn-secondary" id="disable-draw-btn">禁用画框</button>
+            <button class="btn btn-secondary" id="clear-rect-btn">清除选框</button>
+        </div>
+
+        <div class="status-bar">
+            <span>画框模式: <span class="value" id="draw-mode">未启用</span></span>
+            <span>选框状态: <span class="value" id="rect-status">无</span></span>
+            <span>回调次数: <span class="value" id="callback-count">0</span></span>
+        </div>
+
+        <div id="map-container"></div>
+
+        <div class="test-list" id="test-list">
+            <!-- 测试结果将在这里显示 -->
+        </div>
+    </div>
+
+    <script>
+        // 测试用例
+        const testCases = [
+            {
+                name: 'BaiduMap对象存在',
+                run: () => {
+                    return typeof BaiduMap !== 'undefined';
+                }
+            },
+            {
+                name: '地图容器存在',
+                run: () => {
+                    return document.getElementById('map-container') !== null;
+                }
+            },
+            {
+                name: 'enableDrawing方法存在',
+                run: () => {
+                    return typeof BaiduMap.enableDrawing === 'function';
+                }
+            },
+            {
+                name: 'disableDrawing方法存在',
+                run: () => {
+                    return typeof BaiduMap.disableDrawing === 'function';
+                }
+            },
+            {
+                name: 'clearRectangle方法存在',
+                run: () => {
+                    return typeof BaiduMap.clearRectangle === 'function';
+                }
+            },
+            {
+                name: 'getBounds方法存在',
+                run: () => {
+                    return typeof BaiduMap.getBounds === 'function';
+                }
+            },
+            {
+                name: '_bindDrawEvents方法存在',
+                run: () => {
+                    return typeof BaiduMap._bindDrawEvents === 'function';
+                }
+            },
+            {
+                name: '_calculateAreaText方法存在',
+                run: () => {
+                    return typeof BaiduMap._calculateAreaText === 'function';
+                }
+            },
+            {
+                name: '_updateAreaLabel方法存在',
+                run: () => {
+                    return typeof BaiduMap._updateAreaLabel === 'function';
+                }
+            },
+            {
+                name: 'isDrawing属性初始为false',
+                run: () => {
+                    return BaiduMap.isDrawing === false;
+                }
+            },
+            {
+                name: 'mapContainer属性存在',
+                run: () => {
+                    return BaiduMap.mapContainer !== null && BaiduMap.mapContainer !== undefined;
+                }
+            },
+            {
+                name: '启用画框模式后isDrawing为true',
+                run: () => {
+                    BaiduMap.enableDrawing();
+                    return BaiduMap.isDrawing === true;
+                }
+            },
+            {
+                name: '禁用画框模式后isDrawing为false',
+                run: () => {
+                    BaiduMap.disableDrawing();
+                    return BaiduMap.isDrawing === false;
+                }
+            },
+            {
+                name: 'onBoundsChange回调可设置',
+                run: () => {
+                    let called = false;
+                    BaiduMap.onBoundsChange = () => { called = true; };
+                    return typeof BaiduMap.onBoundsChange === 'function';
+                }
+            },
+            {
+                name: '清除选框后rectangle为null',
+                run: () => {
+                    BaiduMap.clearRectangle();
+                    return BaiduMap.rectangle === null;
+                }
+            }
+        ];
+
+        let passedCount = 0;
+        let failedCount = 0;
+        let callbackCount = 0;
+
+        function runTests() {
+            const testList = document.getElementById('test-list');
+            testList.innerHTML = '';
+            passedCount = 0;
+            failedCount = 0;
+
+            testCases.forEach((test, index) => {
+                const testItem = document.createElement('div');
+                testItem.className = 'test-item';
+                
+                let result = false;
+                let errorMsg = '';
+                
+                try {
+                    result = test.run();
+                } catch (e) {
+                    errorMsg = e.message;
+                }
+
+                if (result) {
+                    passedCount++;
+                } else {
+                    failedCount++;
+                }
+
+                testItem.innerHTML = `
+                    <div class="test-status ${result ? 'pass' : 'fail'}">${result ? '✓' : '✗'}</div>
+                    <div class="test-name">${index + 1}. ${test.name}</div>
+                    <div class="test-result">${result ? '通过' : '失败'}</div>
+                    ${errorMsg ? `<div class="test-log">${errorMsg}</div>` : ''}
+                `;
+
+                testItem.addEventListener('click', () => {
+                    testItem.classList.toggle('expanded');
+                });
+
+                testList.appendChild(testItem);
+            });
+
+            document.getElementById('passed-count').textContent = passedCount;
+            document.getElementById('failed-count').textContent = failedCount;
+            document.getElementById('total-count').textContent = testCases.length;
+        }
+
+        // 更新状态显示
+        function updateStatus() {
+            document.getElementById('draw-mode').textContent = BaiduMap.isDrawing ? '已启用' : '未启用';
+            document.getElementById('rect-status').textContent = BaiduMap.rectangle ? '已创建' : '无';
+            document.getElementById('callback-count').textContent = callbackCount;
+            
+            const enableBtn = document.getElementById('enable-draw-btn');
+            if (BaiduMap.isDrawing) {
+                enableBtn.classList.add('active');
+                enableBtn.textContent = '画框中...';
+            } else {
+                enableBtn.classList.remove('active');
+                enableBtn.textContent = '启用画框';
+            }
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', async () => {
+            // 设置回调
+            BaiduMap.onBoundsChange = (bounds) => {
+                callbackCount++;
+                updateStatus();
+                console.log('选框变化:', bounds);
+            };
+
+            // 绑定按钮事件
+            document.getElementById('start-test-btn').addEventListener('click', runTests);
+            document.getElementById('enable-draw-btn').addEventListener('click', () => {
+                BaiduMap.enableDrawing();
+                updateStatus();
+            });
+            document.getElementById('disable-draw-btn').addEventListener('click', () => {
+                BaiduMap.disableDrawing();
+                updateStatus();
+            });
+            document.getElementById('clear-rect-btn').addEventListener('click', () => {
+                BaiduMap.clearRectangle();
+                updateStatus();
+            });
+
+            // 定期更新状态
+            setInterval(updateStatus, 500);
+        });
+    </script>
+
+    <!-- 引入百度地图封装 -->
+    <script src="../js/map.js"></script>
+
+    <script>
+        // 初始化地图
+        window.addEventListener('load', async () => {
+            try {
+                // 使用测试AK（用户提供的AK）
+                await BaiduMap.init('map-container', 'mWvuif8l1PF2XKsoV5tYvWKRkXVcERjK');
+                console.log('地图初始化成功');
+            } catch (e) {
+                console.error('地图初始化失败:', e);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -453,6 +453,140 @@ const BaiduMap = {
     },
 
     /**
+     * 多关键词并行搜索区域内所有POI（增强版，覆盖更多商户类型）
+     * @param {object} bounds - 边界范围 {sw: {lng, lat}, ne: {lng, lat}}
+     * @param {Function} onProgress - 进度回调 (completedCount, totalKeywords, currentPoiCount)
+     * @returns {Promise<Array>} POI数组
+     */
+    searchAllPOI(bounds, onProgress) {
+        return new Promise((resolve, reject) => {
+            if (!this.map) {
+                reject(new Error('地图未初始化'));
+                return;
+            }
+
+            const self = this;
+            
+            // 多关键词列表，覆盖各种商户类型
+            const keywords = [
+                // 综合购物类
+                '购物', '商铺', '店铺', '商场', '超市', '便利店', '综合市场',
+                // 建材家装类
+                '建材', '建材市场', '建材店', '五金机电', '五金店', '电器批发', 
+                '瓷砖批发', '装修装潢', '吊顶材料', '家用电器', '水暖器材',
+                '灯具市场', '玻璃', '家具', '家居', '门窗', '地板', '涂料',
+                // 零售商品类
+                '服装', '鞋包', '美妆', '珠宝', '眼镜', '文具', '书店',
+                '花店', '礼品', '烟酒', '药品', '保健品', '母婴', '宠物',
+                // 餐饮住宿类
+                '餐饮', '美食', '酒店', '宾馆', '民宿', '咖啡', '茶馆',
+                // 生活服务类
+                '生活服务', '美容', '美发', '健身', '娱乐', 'KTV', '电影院',
+                '洗浴', '按摩', '洗衣', '维修', '快递', '物流', '照相馆',
+                // 金融汽车类
+                '银行', '金融', '汽车', '汽修', '加油站', '停车场', '4S店',
+                // 教育医疗类
+                '教育', '学校', '培训', '幼儿园', '医院', '诊所', '药店',
+                // 公司企业类
+                '公司', '企业', '工厂', '仓库', '产业园', '写字楼', '商务楼'
+            ];
+
+            const allPois = [];
+            let completedCount = 0;
+            const totalKeywords = keywords.length;
+            const searchBounds = new BMap.Bounds(
+                new BMap.Point(bounds.sw.lng, bounds.sw.lat),
+                new BMap.Point(bounds.ne.lng, bounds.ne.lat)
+            );
+
+            // 每个关键词搜索的最大页数
+            const maxPagesPerKeyword = 3;
+
+            // 并行搜索所有关键词
+            keywords.forEach((keyword, index) => {
+                setTimeout(() => {
+                    self._searchKeywordInBounds(keyword, searchBounds, bounds, maxPagesPerKeyword, (pois) => {
+                        // 合并结果
+                        pois.forEach(poi => allPois.push(poi));
+                        completedCount++;
+                        
+                        // 进度回调
+                        if (onProgress) {
+                            const uniqueCount = self.deduplicatePois(allPois).length;
+                            onProgress(completedCount, totalKeywords, uniqueCount);
+                        }
+
+                        // 所有关键词搜索完成
+                        if (completedCount >= totalKeywords) {
+                            // 去重
+                            const uniquePois = self.deduplicatePois(allPois);
+                            resolve(uniquePois);
+                        }
+                    });
+                }, index * 100); // 每个关键词间隔100ms，避免请求过快
+            });
+        });
+    },
+
+    /**
+     * 搜索单个关键词在指定区域内的POI（内部方法）
+     * @param {string} keyword - 关键词
+     * @param {BMap.Bounds} searchBounds - 百度地图边界对象
+     * @param {object} bounds - 边界范围对象
+     * @param {number} maxPages - 最大搜索页数
+     * @param {Function} callback - 完成回调 (pois)
+     */
+    _searchKeywordInBounds(keyword, searchBounds, bounds, maxPages, callback) {
+        const self = this;
+        const pois = [];
+        let pageIndex = 0;
+        const pageSize = 20;
+
+        const localSearch = new BMap.LocalSearch(this.map, {
+            onSearchComplete: function(results) {
+                if (localSearch.getStatus() !== BMAP_STATUS_SUCCESS) {
+                    callback(pois); // 搜索失败，返回已收集的结果
+                    return;
+                }
+
+                const total = results.getCurrentNumPois();
+                
+                // 获取当前页的POI
+                for (let i = 0; i < total; i++) {
+                    const poi = results.getPoi(i);
+                    if (poi && self.isPointInBounds(poi.point, bounds)) {
+                        pois.push({
+                            uid: poi.uid,
+                            name: poi.title,
+                            address: poi.address,
+                            category: poi.type || keyword,
+                            lat: poi.point.lat,
+                            lng: poi.point.lng,
+                            phone: poi.phoneNumber || '',
+                            raw: poi
+                        });
+                    }
+                }
+
+                // 检查是否还有下一页
+                const totalPages = results.getNumPages();
+                if (pageIndex < totalPages - 1 && pageIndex < maxPages - 1) {
+                    pageIndex++;
+                    setTimeout(() => {
+                        localSearch.gotoPage(pageIndex);
+                    }, 200);
+                } else {
+                    callback(pois);
+                }
+            }
+        });
+
+        localSearch.searchInBounds(keyword, searchBounds, {
+            pageCapacity: pageSize
+        });
+    },
+
+    /**
      * 判断点是否在边界内
      */
     isPointInBounds(point, bounds) {

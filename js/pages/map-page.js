@@ -551,17 +551,29 @@ const MapPage = {
     },
     
     /**
-     * 搜索框选区域内所有POI并全部选中
+     * 搜索框选区域内所有POI并全部选中（增强版：多关键词并行搜索）
      */
     async searchBoundsAndSelectAll(bounds) {
         if (!bounds) return;
         
-        UI.toast('正在搜索区域内所有店铺...', 'info');
+        UI.toast('正在搜索区域内所有商户（多关键词并行搜索）...', 'info');
         
         try {
-            // 搜索所有类型的POI
-            const pois = await BaiduMap.searchPOI(bounds, 'all', (page, total, current) => {
+            // 转换边界格式
+            const sw = bounds.getSouthWest ? bounds.getSouthWest() : bounds.sw;
+            const ne = bounds.getNorthEast ? bounds.getNorthEast() : bounds.ne;
+            const boundsObj = {
+                sw: { lng: sw.lng, lat: sw.lat },
+                ne: { lng: ne.lng, lat: ne.lat }
+            };
+            
+            // 使用多关键词并行搜索，覆盖更多商户类型
+            const pois = await BaiduMap.searchAllPOI(boundsObj, (completed, total, current) => {
                 this.updateStatusCount(current);
+                // 每完成10个关键词更新一次提示
+                if (completed % 10 === 0 || completed === total) {
+                    UI.toast(`正在搜索... ${completed}/${total} 类，已找到 ${current} 家商户`, 'info');
+                }
             });
             
             // 全部添加到已选列表
@@ -581,9 +593,9 @@ const MapPage = {
             this.updateSelectedCount();
             
             if (pois.length > 0) {
-                UI.toast(`已找到 ${pois.length} 家店铺，全部已选中`, 'success');
+                UI.toast(`搜索完成！共找到 ${pois.length} 家商户，全部已选中`, 'success');
             } else {
-                UI.toast('该区域内未找到店铺', 'warning');
+                UI.toast('该区域内未找到商户', 'warning');
             }
             
         } catch (e) {

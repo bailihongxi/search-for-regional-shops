@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地图POI提取工具 - 测试汇总</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            padding: 30px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+            color: #1d1d1f;
+        }
+        .subtitle {
+            color: #86868b;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .card-value {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .card-value.blue { color: #0071e3; }
+        .card-value.green { color: #34c759; }
+        .card-value.orange { color: #ff9500; }
+        .card-value.gray { color: #86868b; }
+        .card-label {
+            font-size: 13px;
+            color: #86868b;
+        }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .section h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .test-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: #f5f5f7;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #1d1d1f;
+            transition: all 0.2s;
+        }
+        .test-item:hover {
+            background: #e8f0fe;
+            transform: translateY(-1px);
+        }
+        .test-number {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #0071e3;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .test-number.new {
+            background: #ff9500;
+        }
+        .test-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .test-name {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        .test-desc {
+            font-size: 12px;
+            color: #86868b;
+        }
+        .test-arrow {
+            color: #86868b;
+            font-size: 18px;
+        }
+        .new-badge {
+            display: inline-block;
+            background: #ff9500;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .latest-section {
+            background: linear-gradient(135deg, #0071e3 0%, #0077ed 100%);
+            color: white;
+        }
+        .latest-section h2 {
+            color: white;
+        }
+        .latest-tests {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .latest-card {
+            background: rgba(255,255,255,0.15);
+            border-radius: 10px;
+            padding: 16px;
+            backdrop-filter: blur(10px);
+        }
+        .latest-card h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        .latest-card p {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-bottom: 12px;
+        }
+        .latest-stats {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 12px;
+        }
+        .latest-stat {
+            text-align: center;
+        }
+        .latest-stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .latest-stat-label {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+        .latest-link {
+            display: inline-block;
+            background: white;
+            color: #0071e3;
+            padding: 6px 14px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .latest-link:hover {
+            background: #f5f5f7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>地图POI提取工具 - 测试汇总</h1>
+        <p class="subtitle">共20个阶段测试，覆盖所有功能模块</p>
+
+        <div class="summary-cards">
+            <div class="card">
+                <div class="card-value blue">22</div>
+                <div class="card-label">测试阶段总数</div>
+            </div>
+            <div class="card">
+                <div class="card-value green">4</div>
+                <div class="card-label">本次新增测试</div>
+            </div>
+            <div class="card">
+                <div class="card-value orange">57</div>
+                <div class="card-label">本次新增用例</div>
+            </div>
+            <div class="card">
+                <div class="card-value gray">100%</div>
+                <div class="card-label">本次测试通过率</div>
+            </div>
+        </div>
+
+        <div class="section latest-section">
+            <h2>本次新增测试（问题11-15）</h2>
+            <div class="latest-tests" style="grid-template-columns: repeat(4, 1fr);">
+                <div class="latest-card">
+                    <h3>阶段19 - 取消周边搜索</h3>
+                    <p>问题11：移除搜索地点后自动搜索周边1km POI</p>
+                    <div class="latest-stats">
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">10</div>
+                            <div class="latest-stat-label">用例</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">10</div>
+                            <div class="latest-stat-label">通过</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">0</div>
+                            <div class="latest-stat-label">失败</div>
+                        </div>
+                    </div>
+                    <a href="test-stage19-cancel-nearby-search.html" class="latest-link">查看详情 →</a>
+                </div>
+                <div class="latest-card">
+                    <h3>阶段20 - 多关键词搜索</h3>
+                    <p>问题12：加强画框POI识别，81个关键词并行搜索</p>
+                    <div class="latest-stats">
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">15</div>
+                            <div class="latest-stat-label">用例</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">15</div>
+                            <div class="latest-stat-label">通过</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">0</div>
+                            <div class="latest-stat-label">失败</div>
+                        </div>
+                    </div>
+                    <a href="test-stage20-multi-keyword-search.html" class="latest-link">查看详情 →</a>
+                </div>
+                <div class="latest-card">
+                    <h3>阶段21 - 提交修复+取消红点</h3>
+                    <p>问题13：修复提交保存bug | 问题14：取消红点直接标绿点</p>
+                    <div class="latest-stats">
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">12</div>
+                            <div class="latest-stat-label">用例</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">12</div>
+                            <div class="latest-stat-label">通过</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">0</div>
+                            <div class="latest-stat-label">失败</div>
+                        </div>
+                    </div>
+                    <a href="test-stage21-submit-and-no-red-dot.html" class="latest-link">查看详情 →</a>
+                </div>
+                <div class="latest-card">
+                    <h3>阶段22 - 高德地图集成</h3>
+                    <p>问题15：添加高德地图配置，实现双地图切换</p>
+                    <div class="latest-stats">
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">20</div>
+                            <div class="latest-stat-label">用例</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">20</div>
+                            <div class="latest-stat-label">通过</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">0</div>
+                            <div class="latest-stat-label">失败</div>
+                        </div>
+                    </div>
+                    <a href="test-stage22-amap-integration.html" class="latest-link">查看详情 →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>全部测试列表</h2>
+            <div class="test-list">
+                <a href="test-stage1.html" class="test-item">
+                    <div class="test-number">1</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段1 - 基础功能测试</div>
+                        <div class="test-desc">项目初始化、基础结构验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage2.html" class="test-item">
+                    <div class="test-number">2</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段2 - 数据库测试</div>
+                        <div class="test-desc">IndexedDB数据存储功能验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage3.html" class="test-item">
+                    <div class="test-number">3</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段3 - 地图功能测试</div>
+                        <div class="test-desc">百度地图加载与显示验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage4.html" class="test-item">
+                    <div class="test-number">4</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段4 - 页面路由测试</div>
+                        <div class="test-desc">页面切换与导航功能验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage5.html" class="test-item">
+                    <div class="test-number">5</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段5 - 首页功能测试</div>
+                        <div class="test-desc">首页总览与状态卡片验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage6.html" class="test-item">
+                    <div class="test-number">6</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段6 - 数据管理测试</div>
+                        <div class="test-desc">数据表格与搜索筛选验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage7.html" class="test-item">
+                    <div class="test-number">7</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段7 - 集成测试</div>
+                        <div class="test-desc">全流程集成测试（20个用例）</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage8-location-search.html" class="test-item">
+                    <div class="test-number">8</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段8 - 地点搜索功能</div>
+                        <div class="test-desc">地图页地点搜索与定位验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage9-drawing-fix.html" class="test-item">
+                    <div class="test-number">9</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段9 - 画框功能修复</div>
+                        <div class="test-desc">画框事件与边界处理验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage10-red-markers.html" class="test-item">
+                    <div class="test-number">10</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段10 - 红点标记功能</div>
+                        <div class="test-desc">POI红点标记与点击累计验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage11-rectangle-style.html" class="test-item">
+                    <div class="test-number">11</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段11 - 框选样式增强</div>
+                        <div class="test-desc">框选区域颜色与动画验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage12-bounds-red-markers.html" class="test-item">
+                    <div class="test-number">12</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段12 - 框选区域红点</div>
+                        <div class="test-desc">框选后自动搜索POI验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage13-extract-poi-info.html" class="test-item">
+                    <div class="test-number">13</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段13 - POI信息完善</div>
+                        <div class="test-desc">电话与店铺类型字段验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage14-drawing-tool-redesign.html" class="test-item">
+                    <div class="test-number">14</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段14 - 画框工具重设计</div>
+                        <div class="test-desc">画框模式切换与状态验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage15-zoom-draw-submit.html" class="test-item">
+                    <div class="test-number">15</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段15 - 缩放控制与提交</div>
+                        <div class="test-desc">缩放级别控制与保存功能验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage16-drawing-redesign.html" class="test-item">
+                    <div class="test-number">16</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段16 - 画框功能重设计</div>
+                        <div class="test-desc">DOM事件方式画框实现验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage17-click-select.html" class="test-item">
+                    <div class="test-number">17</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段17 - 鼠标点选功能</div>
+                        <div class="test-desc">点击红点弹出详情对话框验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage18-drawing-manager.html" class="test-item">
+                    <div class="test-number">18</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段18 - DrawingManager画框</div>
+                        <div class="test-desc">官方DrawingManager库实现验证</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage19-cancel-nearby-search.html" class="test-item">
+                    <div class="test-number new">19</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段19 - 取消周边搜索<span class="new-badge">NEW</span></div>
+                        <div class="test-desc">取消搜索1km范围内商户功能</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage20-multi-keyword-search.html" class="test-item">
+                    <div class="test-number new">20</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段20 - 多关键词搜索<span class="new-badge">NEW</span></div>
+                        <div class="test-desc">加强画框POI识别，81个关键词并行搜索</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage21-submit-and-no-red-dot.html" class="test-item">
+                    <div class="test-number new">21</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段21 - 提交修复+取消红点<span class="new-badge">NEW</span></div>
+                        <div class="test-desc">修复提交保存bug，取消红点直接标绿点</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+                <a href="test-stage22-amap-integration.html" class="test-item">
+                    <div class="test-number new">22</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段22 - 高德地图集成<span class="new-badge">NEW</span></div>
+                        <div class="test-desc">添加高德地图配置，实现双地图切换</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Git提交记录</h2>
+            <div style="background: #f5f5f7; border-radius: 8px; padding: 16px; font-family: monospace; font-size: 13px;">
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 待提交 - feat: 添加高德地图支持，实现双地图切换（问题15）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 488bc0c - feat: 修复提交保存bug并取消红点功能（问题13、14）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 06889e1 - feat: 加强画框POI识别功能，使用多关键词并行搜索（问题12）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 42dec6f - feat: 取消搜索1km范围内商户功能（问题11）</div>
+                <div style="color: #86868b;">... 更多历史提交</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

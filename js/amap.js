@@ -1,0 +1,415 @@
+/**
+ * 高德地图 API 封装
+ * 提供与百度地图封装类似的接口
+ */
+
+const AMapWrapper = {
+    map: null,
+    ak: null,
+    securityCode: null,
+    loaded: false,
+    loading: false,
+    mouseTool: null,
+    currentRectangle: null,
+    _markers: [],
+    _selectedMarkers: [],
+    onBoundsChange: null,
+    onDrawComplete: null,
+
+    /**
+     * 初始化高德地图
+     * @param {string} containerId - 容器ID
+     * @param {string} ak - 高德地图Key
+     * @param {string} securityCode - 安全密钥
+     */
+    async init(containerId, ak, securityCode) {
+        this.ak = ak;
+        this.securityCode = securityCode;
+
+        if (!this.loaded) {
+            await this.loadScript();
+        }
+
+        if (!this.map) {
+            this.map = new AMap.Map(containerId, {
+                zoom: 14,
+                center: [108.9398, 34.3416], // 西安
+                viewMode: '2D',
+                mapStyle: 'amap://styles/normal'
+            });
+
+            // 添加缩放控件
+            AMap.plugin(['AMap.Scale', 'AMap.ToolBar'], () => {
+                this.map.addControl(new AMap.Scale());
+                this.map.addControl(new AMap.ToolBar({ position: 'RB' }));
+            });
+        }
+
+        console.log('[AMapWrapper] 高德地图初始化完成');
+        return this.map;
+    },
+
+    /**
+     * 加载高德地图API脚本
+     */
+    loadScript() {
+        return new Promise((resolve, reject) => {
+            if (this.loaded) {
+                resolve();
+                return;
+            }
+
+            if (this.loading) {
+                // 等待加载完成
+                const checkInterval = setInterval(() => {
+                    if (this.loaded) {
+                        clearInterval(checkInterval);
+                        resolve();
+                    }
+                }, 100);
+                return;
+            }
+
+            this.loading = true;
+
+            // 设置安全密钥
+            window._AMapSecurityConfig = {
+                securityJsCode: this.securityCode
+            };
+
+            const script = document.createElement('script');
+            script.src = `https://webapi.amap.com/maps?v=2.0&key=${this.ak}&plugin=AMap.MouseTool,AMap.PlaceSearch,AMap.Scale,AMap.ToolBar,AMap.Geocoder`;
+            script.onload = () => {
+                this.loaded = true;
+                this.loading = false;
+                console.log('[AMapWrapper] 高德地图API加载完成');
+                resolve();
+            };
+            script.onerror = () => {
+                this.loading = false;
+                reject(new Error('高德地图API加载失败'));
+            };
+            document.head.appendChild(script);
+        });
+    },
+
+    /**
+     * 初始化画框工具
+     */
+    initMouseTool() {
+        if (!this.map) return;
+        if (!this.mouseTool) {
+            this.mouseTool = new AMap.MouseTool(this.map);
+            this.mouseTool.on('draw', (e) => {
+                this.currentRectangle = e.obj;
+                const bounds = this.currentRectangle.getBounds();
+                if (this.onBoundsChange) {
+                    this.onBoundsChange(bounds);
+                }
+                if (this.onDrawComplete) {
+                    this.onDrawComplete(bounds);
+                }
+            });
+        }
+    },
+
+    /**
+     * 启用画框模式
+     */
+    enableDrawing() {
+        if (!this.map) return;
+        this.initMouseTool();
+        this.clearRectangle();
+        this.mouseTool.rectangle({
+            strokeColor: '#0071e3',
+            strokeWeight: 2,
+            strokeOpacity: 0.8,
+            fillColor: '#0071e3',
+            fillOpacity: 0.15,
+            strokeStyle: 'solid'
+        });
+    },
+
+    /**
+     * 禁用画框模式
+     */
+    disableDrawing() {
+        if (this.mouseTool) {
+            this.mouseTool.close(false);
+        }
+    },
+
+    /**
+     * 获取当前选框边界
+     */
+    getBounds() {
+        if (this.currentRectangle) {
+            return this.currentRectangle.getBounds();
+        }
+        return null;
+    },
+
+    /**
+     * 清除选框
+     */
+    clearRectangle() {
+        if (this.currentRectangle) {
+            this.map.remove(this.currentRectangle);
+            this.currentRectangle = null;
+        }
+    },
+
+    /**
+     * 清除所有标记点
+     */
+    clearMarkers() {
+        if (this._markers.length > 0) {
+            this.map.remove(this._markers);
+            this._markers = [];
+        }
+        if (this._selectedMarkers.length > 0) {
+            this.map.remove(this._selectedMarkers);
+            this._selectedMarkers = [];
+        }
+    },
+
+    /**
+     * 清除所有（选框+标记点）
+     */
+    clearAll() {
+        this.clearRectangle();
+        this.clearMarkers();
+    },
+
+    /**
+     * 直接添加已选中（绿色）标记点
+     * @param {Array} pois - POI数组
+     * @param {Function} onClick - 点击回调
+     */
+    addSelectedMarkers(pois, onClick) {
+        if (!this.map) return;
+        this.clearMarkers();
+
+        const self = this;
+        pois.forEach(poi => {
+            const marker = new AMap.Marker({
+                position: [poi.lng, poi.lat],
+                icon: new AMap.Icon({
+                    size: new AMap.Size(24, 32),
+                    image: 'data:image/svg+xml;base64,' + btoa(`
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="32" viewBox="0 0 24 32">
+                            <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="#34c759"/>
+                            <path d="M6 12l4 4 8-8" stroke="white" stroke-width="2" fill="none"/>
+                        </svg>
+                    `),
+                    imageSize: new AMap.Size(24, 32)
+                }),
+                offset: new AMap.Pixel(-12, -32)
+            });
+
+            marker.on('click', () => {
+                if (onClick) {
+                    onClick(poi, marker);
+                }
+            });
+
+            this.map.add(marker);
+            this._selectedMarkers.push(marker);
+        });
+
+        console.log(`[AMapWrapper] 添加了 ${pois.length} 个绿色标记点`);
+    },
+
+    /**
+     * 多关键词并行搜索POI
+     * @param {Object} bounds - 边界 {sw: {lng, lat}, ne: {lng, lat}}
+     * @param {Function} onProgress - 进度回调 (completed, total, currentCount)
+     */
+    searchAllPOI(bounds, onProgress) {
+        return new Promise((resolve, reject) => {
+            if (!this.map) {
+                reject(new Error('地图未初始化'));
+                return;
+            }
+
+            const keywords = [
+                '购物', '商铺', '店铺', '商场', '超市', '便利店', '综合市场',
+                '建材', '建材市场', '建材店', '五金机电', '五金店', '电器批发',
+                '瓷砖批发', '装修装潢', '吊顶材料', '家用电器', '水暖器材',
+                '灯具市场', '玻璃', '家具', '家居', '门窗', '地板', '涂料',
+                '服装', '鞋包', '美妆', '珠宝', '眼镜', '文具', '书店',
+                '花店', '礼品', '烟酒', '药品', '保健品', '母婴', '宠物',
+                '餐饮', '美食', '酒店', '宾馆', '民宿', '咖啡', '茶馆',
+                '生活服务', '美容', '美发', '健身', '娱乐', 'KTV', '电影院',
+                '洗浴', '按摩', '洗衣', '维修', '快递', '物流', '照相馆',
+                '银行', '金融', '汽车', '汽修', '加油站', '停车场', '4S店',
+                '教育', '学校', '培训', '幼儿园', '医院', '诊所', '药店',
+                '公司', '企业', '工厂', '仓库', '产业园', '写字楼', '商务楼'
+            ];
+
+            const allPois = [];
+            let completed = 0;
+            const total = keywords.length;
+            const self = this;
+
+            // 转换边界格式
+            const searchBounds = new AMap.Bounds(
+                [bounds.sw.lng, bounds.sw.lat],
+                [bounds.ne.lng, bounds.ne.lat]
+            );
+
+            keywords.forEach((keyword, index) => {
+                setTimeout(() => {
+                    self._searchKeywordInBounds(keyword, searchBounds, bounds, (pois) => {
+                        pois.forEach(p => {
+                            // 检查是否在边界内
+                            if (self.isPointInBounds({ lng: p.lng, lat: p.lat }, bounds)) {
+                                allPois.push(p);
+                            }
+                        });
+                        completed++;
+
+                        if (onProgress) {
+                            onProgress(completed, total, allPois.length);
+                        }
+
+                        if (completed >= total) {
+                            const unique = self.deduplicatePois(allPois);
+                            resolve(unique);
+                        }
+                    });
+                }, index * 100);
+            });
+        });
+    },
+
+    /**
+     * 搜索单个关键词
+     */
+    _searchKeywordInBounds(keyword, searchBounds, bounds, callback) {
+        try {
+            const placeSearch = new AMap.PlaceSearch({
+                pageSize: 20,
+                pageIndex: 1,
+                extensions: 'all'
+            });
+
+            placeSearch.searchInBounds(keyword, searchBounds, (status, result) => {
+                const pois = [];
+                if (status === 'complete' && result.poiList && result.poiList.pois) {
+                    result.poiList.pois.forEach(item => {
+                        pois.push({
+                            uid: item.id || item.poiId,
+                            name: item.name,
+                            address: item.address || '',
+                            phone: item.tel || '',
+                            category: item.type || '',
+                            lat: item.location.lat,
+                            lng: item.location.lng,
+                            raw: item
+                        });
+                    });
+                }
+                callback(pois);
+            });
+        } catch (e) {
+            console.error(`[AMapWrapper] 搜索关键词"${keyword}"失败:`, e);
+            callback([]);
+        }
+    },
+
+    /**
+     * 判断点是否在边界内
+     */
+    isPointInBounds(point, bounds) {
+        return point.lng >= bounds.sw.lng && point.lng <= bounds.ne.lng &&
+               point.lat >= bounds.sw.lat && point.lat <= bounds.ne.lat;
+    },
+
+    /**
+     * POI去重
+     */
+    deduplicatePois(pois) {
+        const seen = {};
+        return pois.filter(poi => {
+            if (!poi.uid) return true;
+            if (seen[poi.uid]) return false;
+            seen[poi.uid] = true;
+            return true;
+        });
+    },
+
+    /**
+     * 格式化边界显示文本
+     */
+    formatBounds(bounds) {
+        if (!bounds) return '未选择';
+        const sw = bounds.getSouthWest ? bounds.getSouthWest() : bounds.sw;
+        const ne = bounds.getNorthEast ? bounds.getNorthEast() : bounds.ne;
+        return `经度: ${sw.lng.toFixed(4)}~${ne.lng.toFixed(4)}, 纬度: ${sw.lat.toFixed(4)}~${ne.lat.toFixed(4)}`;
+    },
+
+    /**
+     * 定位到指定坐标
+     */
+    centerTo(lng, lat, zoom) {
+        if (!this.map) return;
+        this.map.setCenter([lng, lat]);
+        if (zoom) {
+            this.map.setZoom(zoom);
+        }
+    },
+
+    /**
+     * 搜索地点并定位
+     */
+    searchLocation(keyword) {
+        return new Promise((resolve, reject) => {
+            if (!this.map) {
+                reject(new Error('地图未初始化'));
+                return;
+            }
+
+            const geocoder = new AMap.Geocoder({
+                city: '全国'
+            });
+
+            geocoder.getLocation(keyword, (status, result) => {
+                if (status === 'complete' && result.geocodes && result.geocodes.length > 0) {
+                    const location = result.geocodes[0].location;
+                    this.centerTo(location.lng, location.lat, 15);
+                    resolve({
+                        lng: location.lng,
+                        lat: location.lat,
+                        name: keyword
+                    });
+                } else {
+                    reject(new Error('未找到该地点'));
+                }
+            });
+        });
+    },
+
+    /**
+     * 获取当前缩放级别
+     */
+    getZoom() {
+        if (!this.map) return 0;
+        return this.map.getZoom();
+    },
+
+    /**
+     * 销毁地图
+     */
+    destroy() {
+        if (this.map) {
+            this.map.destroy();
+            this.map = null;
+        }
+        this.mouseTool = null;
+        this.currentRectangle = null;
+        this._markers = [];
+        this._selectedMarkers = [];
+        this.loaded = false;
+    }
+};

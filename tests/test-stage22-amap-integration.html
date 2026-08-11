@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段22测试 - 高德地图集成</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #86868b; margin-bottom: 20px; font-size: 14px; }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .section h2 { font-size: 18px; margin-bottom: 12px; }
+        button {
+            padding: 8px 16px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .test-case {
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            background: #f5f5f7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-case.passed { background: #d1f7d1; }
+        .test-case.failed { background: #ffe5e5; }
+        .icon {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        .icon.passed { background: #34c759; }
+        .icon.failed { background: #ff3b30; }
+        .icon.pending { background: #86868b; }
+        .name { flex: 1; font-size: 13px; }
+        .result { font-size: 12px; font-weight: 500; }
+        .result.passed { color: #34c759; }
+        .result.failed { color: #ff3b30; }
+        .stats { display: flex; gap: 20px; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 28px; font-weight: bold; }
+        .stat-value.passed { color: #34c759; }
+        .stat-value.failed { color: #ff3b30; }
+        .stat-value.total { color: #0071e3; }
+        .stat-label { font-size: 12px; color: #86868b; }
+        .log {
+            background: #1d1d1f;
+            color: #f5f5f7;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 11px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-line { padding: 2px 0; }
+        .log-info { color: #5ac8fa; }
+        .log-success { color: #34c759; }
+        .log-error { color: #ff3b30; }
+        .cat-header {
+            font-weight: 600;
+            color: #86868b;
+            margin: 12px 0 6px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>阶段22测试 - 高德地图集成</h1>
+        <p class="subtitle">问题15：添加高德地图AK配置，实现与百度地图同等功能</p>
+
+        <div class="section">
+            <h2>测试说明</h2>
+            <p style="color: #86868b; font-size: 13px; margin-bottom: 12px;">
+                验证高德地图封装、配置保存、地图切换、双地图操作等功能
+            </p>
+            <button onclick="runAllTests()">运行所有测试</button>
+            <button onclick="clearResults()">清除结果</button>
+        </div>
+
+        <div class="section">
+            <h2>测试用例</h2>
+            <div id="test-cases"></div>
+        </div>
+
+        <div class="section">
+            <h2>测试结果</h2>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value total" id="total">0</div>
+                    <div class="stat-label">总数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value passed" id="passed">0</div>
+                    <div class="stat-label">通过</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value failed" id="failed">0</div>
+                    <div class="stat-label">失败</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>测试日志</h2>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        var testResults = [];
+
+        var testCases = [
+            // 高德地图封装
+            { id: 1, name: 'AMapWrapper对象存在', cat: '高德地图封装' },
+            { id: 2, name: 'init方法存在', cat: '高德地图封装' },
+            { id: 3, name: 'loadScript方法存在', cat: '高德地图封装' },
+            { id: 4, name: 'enableDrawing方法存在', cat: '高德地图封装' },
+            { id: 5, name: 'disableDrawing方法存在', cat: '高德地图封装' },
+            { id: 6, name: 'searchAllPOI方法存在', cat: '高德地图封装' },
+            { id: 7, name: 'addSelectedMarkers方法存在', cat: '高德地图封装' },
+            { id: 8, name: 'clearAll方法存在', cat: '高德地图封装' },
+            { id: 9, name: 'searchLocation方法存在', cat: '高德地图封装' },
+            { id: 10, name: 'formatBounds方法存在', cat: '高德地图封装' },
+            // 设置页配置
+            { id: 11, name: 'loadAMapConfig方法存在', cat: '设置页配置' },
+            { id: 12, name: 'saveAMapConfig方法存在', cat: '设置页配置' },
+            { id: 13, name: 'testAMapConfig方法存在', cat: '设置页配置' },
+            { id: 14, name: 'toggleAMapKeyVisibility方法存在', cat: '设置页配置' },
+            { id: 15, name: 'toggleAMapSecurityVisibility方法存在', cat: '设置页配置' },
+            // 地图页切换
+            { id: 16, name: 'switchMap方法存在', cat: '地图页切换' },
+            { id: 17, name: 'currentMapType默认值为baidu', cat: '地图页切换' },
+            { id: 18, name: 'bindAMapEvents方法存在', cat: '地图页切换' },
+            { id: 19, name: 'searchBoundsAndSelectAllAMap方法存在', cat: '地图页切换' },
+            { id: 20, name: '双地图startDrawing方法支持', cat: '地图页切换' }
+        ];
+
+        function log(msg, type) {
+            type = type || 'info';
+            var logDiv = document.getElementById('log');
+            var time = new Date().toLocaleTimeString();
+            var line = document.createElement('div');
+            line.className = 'log-line log-' + type;
+            line.textContent = '[' + time + '] ' + msg;
+            logDiv.insertBefore(line, logDiv.firstChild);
+        }
+
+        function renderTests() {
+            var container = document.getElementById('test-cases');
+            container.innerHTML = '';
+            var currentCat = '';
+            testCases.forEach(function(test) {
+                if (test.cat !== currentCat) {
+                    currentCat = test.cat;
+                    var header = document.createElement('div');
+                    header.className = 'cat-header';
+                    header.textContent = currentCat;
+                    container.appendChild(header);
+                }
+                var result = testResults.find(function(r) { return r.id === test.id; });
+                var status = result ? result.status : 'pending';
+                var msg = result ? result.message : '待测试';
+                var div = document.createElement('div');
+                div.className = 'test-case ' + status;
+                div.innerHTML = '<div class="icon ' + status + '">' +
+                    (status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?') +
+                    '</div><div class="name">' + test.id + '. ' + test.name +
+                    '</div><div class="result ' + status + '">' + msg + '</div>';
+                container.appendChild(div);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('total').textContent = testCases.length;
+            document.getElementById('passed').textContent = testResults.filter(function(r) { return r.status === 'passed'; }).length;
+            document.getElementById('failed').textContent = testResults.filter(function(r) { return r.status === 'failed'; }).length;
+        }
+
+        function pass(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'passed', message: msg });
+            log('测试' + id + '通过: ' + msg, 'success');
+            renderTests();
+            updateStats();
+        }
+
+        function fail(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'failed', message: msg });
+            log('测试' + id + '失败: ' + msg, 'error');
+            renderTests();
+            updateStats();
+        }
+
+        function clearResults() {
+            testResults = [];
+            renderTests();
+            updateStats();
+            document.getElementById('log').innerHTML = '';
+            log('结果已清除', 'info');
+        }
+
+        function runAllTests() {
+            log('开始运行所有测试...', 'info');
+            testResults = [];
+            renderTests();
+
+            // 测试1: AMapWrapper对象存在
+            if (typeof AMapWrapper !== 'undefined') {
+                pass(1, 'AMapWrapper对象存在');
+            } else {
+                fail(1, 'AMapWrapper对象不存在');
+            }
+
+            // 测试2: init方法存在
+            if (typeof AMapWrapper.init === 'function') {
+                pass(2, 'init方法存在');
+            } else {
+                fail(2, 'init方法不存在');
+            }
+
+            // 测试3: loadScript方法存在
+            if (typeof AMapWrapper.loadScript === 'function') {
+                pass(3, 'loadScript方法存在');
+            } else {
+                fail(3, 'loadScript方法不存在');
+            }
+
+            // 测试4: enableDrawing方法存在
+            if (typeof AMapWrapper.enableDrawing === 'function') {
+                pass(4, 'enableDrawing方法存在');
+            } else {
+                fail(4, 'enableDrawing方法不存在');
+            }
+
+            // 测试5: disableDrawing方法存在
+            if (typeof AMapWrapper.disableDrawing === 'function') {
+                pass(5, 'disableDrawing方法存在');
+            } else {
+                fail(5, 'disableDrawing方法不存在');
+            }
+
+            // 测试6: searchAllPOI方法存在
+            if (typeof AMapWrapper.searchAllPOI === 'function') {
+                pass(6, 'searchAllPOI方法存在');
+            } else {
+                fail(6, 'searchAllPOI方法不存在');
+            }
+
+            // 测试7: addSelectedMarkers方法存在
+            if (typeof AMapWrapper.addSelectedMarkers === 'function') {
+                pass(7, 'addSelectedMarkers方法存在');
+            } else {
+                fail(7, 'addSelectedMarkers方法不存在');
+            }
+
+            // 测试8: clearAll方法存在
+            if (typeof AMapWrapper.clearAll === 'function') {
+                pass(8, 'clearAll方法存在');
+            } else {
+                fail(8, 'clearAll方法不存在');
+            }
+
+            // 测试9: searchLocation方法存在
+            if (typeof AMapWrapper.searchLocation === 'function') {
+                pass(9, 'searchLocation方法存在');
+            } else {
+                fail(9, 'searchLocation方法不存在');
+            }
+
+            // 测试10: formatBounds方法存在
+            if (typeof AMapWrapper.formatBounds === 'function') {
+                pass(10, 'formatBounds方法存在');
+            } else {
+                fail(10, 'formatBounds方法不存在');
+            }
+
+            // 测试11: loadAMapConfig方法存在
+            if (typeof SettingsPage.loadAMapConfig === 'function') {
+                pass(11, 'loadAMapConfig方法存在');
+            } else {
+                fail(11, 'loadAMapConfig方法不存在');
+            }
+
+            // 测试12: saveAMapConfig方法存在
+            if (typeof SettingsPage.saveAMapConfig === 'function') {
+                pass(12, 'saveAMapConfig方法存在');
+            } else {
+                fail(12, 'saveAMapConfig方法不存在');
+            }
+
+            // 测试13: testAMapConfig方法存在
+            if (typeof SettingsPage.testAMapConfig === 'function') {
+                pass(13, 'testAMapConfig方法存在');
+            } else {
+                fail(13, 'testAMapConfig方法不存在');
+            }
+
+            // 测试14: toggleAMapKeyVisibility方法存在
+            if (typeof SettingsPage.toggleAMapKeyVisibility === 'function') {
+                pass(14, 'toggleAMapKeyVisibility方法存在');
+            } else {
+                fail(14, 'toggleAMapKeyVisibility方法不存在');
+            }
+
+            // 测试15: toggleAMapSecurityVisibility方法存在
+            if (typeof SettingsPage.toggleAMapSecurityVisibility === 'function') {
+                pass(15, 'toggleAMapSecurityVisibility方法存在');
+            } else {
+                fail(15, 'toggleAMapSecurityVisibility方法不存在');
+            }
+
+            // 测试16: switchMap方法存在
+            if (typeof MapPage.switchMap === 'function') {
+                pass(16, 'switchMap方法存在');
+            } else {
+                fail(16, 'switchMap方法不存在');
+            }
+
+            // 测试17: currentMapType默认值为baidu
+            if (MapPage.currentMapType === 'baidu') {
+                pass(17, 'currentMapType默认值为baidu');
+            } else {
+                fail(17, 'currentMapType默认值不正确: ' + MapPage.currentMapType);
+            }
+
+            // 测试18: bindAMapEvents方法存在
+            if (typeof MapPage.bindAMapEvents === 'function') {
+                pass(18, 'bindAMapEvents方法存在');
+            } else {
+                fail(18, 'bindAMapEvents方法不存在');
+            }
+
+            // 测试19: searchBoundsAndSelectAllAMap方法存在
+            if (typeof MapPage.searchBoundsAndSelectAllAMap === 'function') {
+                pass(19, 'searchBoundsAndSelectAllAMap方法存在');
+            } else {
+                fail(19, 'searchBoundsAndSelectAllAMap方法不存在');
+            }
+
+            // 测试20: 双地图startDrawing方法支持
+            try {
+                var methodStr = MapPage.startDrawing.toString();
+                var hasBaidu = methodStr.includes('BaiduMap');
+                var hasAMap = methodStr.includes('AMapWrapper');
+                if (hasBaidu && hasAMap) {
+                    pass(20, '双地图startDrawing方法支持');
+                } else {
+                    fail(20, 'startDrawing方法未完全支持双地图');
+                }
+            } catch (err) {
+                fail(20, '测试异常: ' + err.message);
+            }
+
+            setTimeout(function() {
+                log('所有测试完成! 通过: ' + testResults.filter(function(r) { return r.status === 'passed'; }).length + '/' + testCases.length, 'success');
+            }, 500);
+        }
+
+        window.onload = function() {
+            renderTests();
+            updateStats();
+            log('测试页面加载完成', 'info');
+        };
+    </script>
+
+    <!-- 引入项目文件 -->
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/amap.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/pages/settings.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+</body>
+</html>

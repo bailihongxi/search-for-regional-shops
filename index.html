@@ -105,6 +105,10 @@
                 <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <h2>地图提取</h2>
                     <div class="flex gap-8" style="align-items: center;">
+                        <div style="display: flex; background: #f5f5f7; border-radius: 8px; padding: 2px;">
+                            <button class="btn" id="map-switch-baidu" style="background: #0071e3; color: white; padding: 6px 14px; font-size: 13px;">百度地图</button>
+                            <button class="btn" id="map-switch-amap" style="background: transparent; color: #86868b; padding: 6px 14px; font-size: 13px;">高德地图</button>
+                        </div>
                         <div class="input-wrapper" style="width: 240px;">
                             <input type="text" class="input" id="map-search-input" placeholder="搜索地点...">
                         </div>
@@ -130,6 +134,7 @@
                 </div>
                 <div class="page-body" style="padding: 0; position: relative;">
                     <div id="baidu-map" style="width: 100%; height: 100%;"></div>
+                    <div id="amap" style="width: 100%; height: 100%; display: none;"></div>
                     <!-- 底部状态栏 -->
                     <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.95); border-top: 1px solid #e5e5e7; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #424245;">
                         <div id="map-status-bounds">选框范围：未选择</div>
@@ -243,6 +248,33 @@
                             <div id="settings-ak-status" style="margin-top: 12px; font-size: 13px;"></div>
                         </div>
 
+                        <!-- 高德地图配置 -->
+                        <div class="card mb-24">
+                            <h3 style="font-size: 16px; margin-bottom: 16px; color: #1d1d1f;">高德地图配置</h3>
+                            <div class="input-group">
+                                <label class="input-label">高德地图 Key（密钥）</label>
+                                <div class="input-wrapper">
+                                    <input type="password" class="input" id="settings-amap-key" placeholder="请输入高德地图Key">
+                                    <span class="input-icon" id="settings-amap-key-toggle">👁️</span>
+                                </div>
+                            </div>
+                            <div class="input-group" style="margin-top: 12px;">
+                                <label class="input-label">安全密钥</label>
+                                <div class="input-wrapper">
+                                    <input type="password" class="input" id="settings-amap-security" placeholder="请输入安全密钥">
+                                    <span class="input-icon" id="settings-amap-security-toggle">👁️</span>
+                                </div>
+                                <p style="font-size: 12px; color: #86868b; margin-top: 8px; line-height: 1.5;">
+                                    请前往 <a href="https://lbs.amap.com/" target="_blank" style="color: #0071e3;">高德开放平台</a> 申请Web端(JS API)Key和安全密钥
+                                </p>
+                            </div>
+                            <div class="flex gap-8" style="margin-top: 12px;">
+                                <button class="btn btn-primary" id="settings-save-amap">保存配置</button>
+                                <button class="btn btn-secondary" id="settings-test-amap">测试连接</button>
+                            </div>
+                            <div id="settings-amap-status" style="margin-top: 12px; font-size: 13px;"></div>
+                        </div>
+
                         <!-- 数据管理 -->
                         <div class="card mb-24">
                             <h3 style="font-size: 16px; margin-bottom: 16px; color: #1d1d1f;">数据管理</h3>
@@ -304,6 +336,7 @@
     <script src="js/utils/export.js"></script>
     <script src="js/db.js"></script>
     <script src="js/map.js"></script>
+    <script src="js/amap.js"></script>
     <script src="js/pages/home.js"></script>
     <script src="js/pages/map-page.js"></script>
     <script src="js/pages/data.js"></script>

@@ -5,6 +5,8 @@
 const SettingsPage = {
     inited: false,
     akVisible: false,
+    amapKeyVisible: false,
+    amapSecurityVisible: false,
 
     /**
      * 页面显示时调用
@@ -16,6 +18,7 @@ const SettingsPage = {
         }
         await this.refreshStats();
         await this.loadAK();
+        await this.loadAMapConfig();
     },
 
     /**
@@ -43,6 +46,26 @@ const SettingsPage = {
         // 测试AK
         document.getElementById('settings-test-ak').addEventListener('click', () => {
             this.testAK();
+        });
+
+        // 高德Key显示/隐藏切换
+        document.getElementById('settings-amap-key-toggle').addEventListener('click', () => {
+            this.toggleAMapKeyVisibility();
+        });
+
+        // 高德安全密钥显示/隐藏切换
+        document.getElementById('settings-amap-security-toggle').addEventListener('click', () => {
+            this.toggleAMapSecurityVisibility();
+        });
+
+        // 保存高德配置
+        document.getElementById('settings-save-amap').addEventListener('click', () => {
+            this.saveAMapConfig();
+        });
+
+        // 测试高德配置
+        document.getElementById('settings-test-amap').addEventListener('click', () => {
+            this.testAMapConfig();
         });
 
         // 导出JSON
@@ -187,6 +210,154 @@ const SettingsPage = {
 
             document.head.appendChild(script);
         });
+    },
+
+    /**
+     * 加载已保存的高德配置
+     */
+    async loadAMapConfig() {
+        const key = await DB.getConfig('amap_key');
+        const security = await DB.getConfig('amap_security');
+        if (key) {
+            document.getElementById('settings-amap-key').value = key;
+        }
+        if (security) {
+            document.getElementById('settings-amap-security').value = security;
+        }
+        if (key && security) {
+            this.updateAMapStatus('已保存', 'success');
+        } else {
+            this.updateAMapStatus('未配置', 'warning');
+        }
+    },
+
+    /**
+     * 切换高德Key显示/隐藏
+     */
+    toggleAMapKeyVisibility() {
+        const input = document.getElementById('settings-amap-key');
+        const toggle = document.getElementById('settings-amap-key-toggle');
+        this.amapKeyVisible = !this.amapKeyVisible;
+        input.type = this.amapKeyVisible ? 'text' : 'password';
+        toggle.textContent = this.amapKeyVisible ? '🙈' : '👁️';
+    },
+
+    /**
+     * 切换高德安全密钥显示/隐藏
+     */
+    toggleAMapSecurityVisibility() {
+        const input = document.getElementById('settings-amap-security');
+        const toggle = document.getElementById('settings-amap-security-toggle');
+        this.amapSecurityVisible = !this.amapSecurityVisible;
+        input.type = this.amapSecurityVisible ? 'text' : 'password';
+        toggle.textContent = this.amapSecurityVisible ? '🙈' : '👁️';
+    },
+
+    /**
+     * 保存高德配置
+     */
+    async saveAMapConfig() {
+        const key = document.getElementById('settings-amap-key').value.trim();
+        const security = document.getElementById('settings-amap-security').value.trim();
+        if (!key || !security) {
+            UI.toast('请输入高德Key和安全密钥', 'warning');
+            return;
+        }
+
+        try {
+            await DB.setConfig('amap_key', key);
+            await DB.setConfig('amap_security', security);
+            UI.toast('高德配置保存成功', 'success');
+            this.updateAMapStatus('已保存', 'success');
+        } catch (e) {
+            UI.toast('保存失败: ' + e.message, 'error');
+        }
+    },
+
+    /**
+     * 测试高德配置
+     */
+    async testAMapConfig() {
+        const key = document.getElementById('settings-amap-key').value.trim();
+        const security = document.getElementById('settings-amap-security').value.trim();
+        if (!key || !security) {
+            UI.toast('请先输入高德Key和安全密钥', 'warning');
+            return;
+        }
+
+        this.updateAMapStatus('测试中...', 'warning');
+
+        try {
+            const result = await this.testAMapKey(key, security);
+            if (result.success) {
+                this.updateAMapStatus('连接成功', 'success');
+                UI.toast('高德配置测试成功', 'success');
+            } else {
+                this.updateAMapStatus('连接失败: ' + result.message, 'error');
+                UI.toast('高德配置测试失败: ' + result.message, 'error');
+            }
+        } catch (e) {
+            this.updateAMapStatus('测试失败', 'error');
+            UI.toast('测试失败: ' + e.message, 'error');
+        }
+    },
+
+    /**
+     * 测试高德Key有效性
+     */
+    testAMapKey(key, security) {
+        return new Promise((resolve) => {
+            window._AMapSecurityConfig = {
+                securityJsCode: security
+            };
+
+            const script = document.createElement('script');
+            script.src = `https://webapi.amap.com/maps?v=2.0&key=${key}&plugin=AMap.Scale`;
+
+            let timeoutId;
+            let completed = false;
+
+            script.onload = function() {
+                if (completed) return;
+                completed = true;
+                clearTimeout(timeoutId);
+                script.remove();
+                resolve({ success: true });
+            };
+
+            script.onerror = function() {
+                if (completed) return;
+                completed = true;
+                clearTimeout(timeoutId);
+                script.remove();
+                resolve({ success: false, message: '加载失败，请检查Key和安全密钥是否正确' });
+            };
+
+            timeoutId = setTimeout(() => {
+                if (completed) return;
+                completed = true;
+                script.remove();
+                resolve({ success: false, message: '请求超时' });
+            }, 10000);
+
+            document.head.appendChild(script);
+        });
+    },
+
+    /**
+     * 更新高德配置状态显示
+     */
+    updateAMapStatus(text, type) {
+        const el = document.getElementById('settings-amap-status');
+        el.textContent = text;
+        el.className = '';
+        if (type === 'success') {
+            el.classList.add('text-success');
+        } else if (type === 'error') {
+            el.classList.add('text-error');
+        } else if (type === 'warning') {
+            el.classList.add('text-warning');
+        }
     },
 
     /**

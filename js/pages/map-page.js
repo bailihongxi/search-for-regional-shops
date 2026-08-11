@@ -5,6 +5,8 @@
 const MapPage = {
     inited: false,
     mapInited: false,
+    amapInited: false,
+    currentMapType: 'baidu', // 'baidu' 或 'amap'
     currentBounds: null,
     lastExtractCount: 0,
     lastRecordId: null,
@@ -61,9 +63,87 @@ const MapPage = {
     },
 
     /**
+     * 切换地图类型
+     */
+    async switchMap(type) {
+        if (this.currentMapType === type) return;
+
+        // 清除当前地图的标记和选框
+        this.clearAll();
+
+        if (type === 'baidu') {
+            // 切换到百度地图
+            document.getElementById('baidu-map').style.display = 'block';
+            document.getElementById('amap').style.display = 'none';
+            document.getElementById('map-switch-baidu').style.background = '#0071e3';
+            document.getElementById('map-switch-baidu').style.color = 'white';
+            document.getElementById('map-switch-amap').style.background = 'transparent';
+            document.getElementById('map-switch-amap').style.color = '#86868b';
+            this.currentMapType = 'baidu';
+            UI.toast('已切换到百度地图', 'info');
+        } else if (type === 'amap') {
+            // 检查高德配置
+            const key = await DB.getConfig('amap_key');
+            const security = await DB.getConfig('amap_security');
+            if (!key || !security) {
+                UI.toast('请先在设置页配置高德地图Key和安全密钥', 'warning');
+                return;
+            }
+
+            // 初始化高德地图（如果还没初始化）
+            if (!this.amapInited) {
+                try {
+                    await AMapWrapper.init('amap', key, security);
+                    this.amapInited = true;
+                    this.bindAMapEvents();
+                    console.log('[MapPage] 高德地图初始化成功');
+                } catch (e) {
+                    UI.toast('高德地图加载失败: ' + e.message, 'error');
+                    return;
+                }
+            }
+
+            // 切换到高德地图
+            document.getElementById('baidu-map').style.display = 'none';
+            document.getElementById('amap').style.display = 'block';
+            document.getElementById('map-switch-amap').style.background = '#0071e3';
+            document.getElementById('map-switch-amap').style.color = 'white';
+            document.getElementById('map-switch-baidu').style.background = 'transparent';
+            document.getElementById('map-switch-baidu').style.color = '#86868b';
+            this.currentMapType = 'amap';
+            UI.toast('已切换到高德地图', 'info');
+        }
+    },
+
+    /**
+     * 绑定高德地图事件
+     */
+    bindAMapEvents() {
+        AMapWrapper.onBoundsChange = (bounds) => {
+            this.currentBounds = bounds;
+            this.updateStatusBounds(bounds);
+        };
+
+        AMapWrapper.onDrawComplete = (bounds) => {
+            // 画框完成后自动搜索POI并全部选中
+            this.searchBoundsAndSelectAllAMap(bounds);
+        };
+    },
+
+    /**
      * 绑定页面按钮事件
      */
     bindEvents() {
+        // 切换到百度地图
+        document.getElementById('map-switch-baidu').addEventListener('click', () => {
+            this.switchMap('baidu');
+        });
+
+        // 切换到高德地图
+        document.getElementById('map-switch-amap').addEventListener('click', () => {
+            this.switchMap('amap');
+        });
+
         // 搜索按钮
         document.getElementById('map-search-btn').addEventListener('click', () => {
             this.searchLocation();
@@ -112,7 +192,8 @@ const MapPage = {
      * 搜索地点
      */
     async searchLocation() {
-        if (!this.mapInited) {
+        const mapInited = this.currentMapType === 'baidu' ? this.mapInited : this.amapInited;
+        if (!mapInited) {
             UI.toast('地图未加载', 'warning');
             return;
         }
@@ -126,7 +207,8 @@ const MapPage = {
         UI.toast('正在搜索地点...', 'info');
 
         try {
-            const result = await BaiduMap.searchLocation(keyword);
+            const mapApi = this.currentMapType === 'baidu' ? BaiduMap : AMapWrapper;
+            const result = await mapApi.searchLocation(keyword);
             this.currentSearchLocation = result;
             UI.toast(`已定位到：${result.name}`, 'success');
         } catch (e) {
@@ -496,11 +578,15 @@ const MapPage = {
             () => {
                 this.selectedPois = [];
                 this.updateSelectedCount();
-                
-                // 清除所有标记点（已取消红点功能）
-                BaiduMap.clearRedMarkers();
+
+                // 清除所有标记点
+                if (this.currentMapType === 'baidu') {
+                    BaiduMap.clearRedMarkers();
+                } else {
+                    AMapWrapper.clearMarkers();
+                }
                 this.updateStatusCount(0);
-                
+
                 UI.toast('已清空选择', 'success');
             }
         );
@@ -610,7 +696,51 @@ const MapPage = {
             UI.toast('搜索失败: ' + e.message, 'error');
         }
     },
-    
+
+    /**
+     * 高德地图：搜索框选区域并全部选中
+     */
+    async searchBoundsAndSelectAllAMap(bounds) {
+        if (!bounds) return;
+
+        UI.toast('正在搜索区域内所有商户（多关键词并行搜索）...', 'info');
+
+        try {
+            const sw = bounds.getSouthWest ? bounds.getSouthWest() : bounds.sw;
+            const ne = bounds.getNorthEast ? bounds.getNorthEast() : bounds.ne;
+            const boundsObj = {
+                sw: { lng: sw.lng, lat: sw.lat },
+                ne: { lng: ne.lng, lat: ne.lat }
+            };
+
+            const pois = await AMapWrapper.searchAllPOI(boundsObj, (completed, total, current) => {
+                this.updateStatusCount(current);
+                if (completed % 10 === 0 || completed === total) {
+                    UI.toast(`正在搜索... ${completed}/${total} 类，已找到 ${current} 家商户`, 'info');
+                }
+            });
+
+            this.selectedPois = [...pois];
+            this._lastBoundsPois = [...pois];
+
+            AMapWrapper.addSelectedMarkers(pois, (poi, marker) => {
+                this.onRedMarkerClick(poi, marker);
+            });
+
+            this.updateSelectedCount();
+
+            if (pois.length > 0) {
+                UI.toast(`搜索完成！共找到 ${pois.length} 家商户，全部已选中`, 'success');
+            } else {
+                UI.toast('该区域内未找到商户', 'warning');
+            }
+
+        } catch (e) {
+            console.error('[MapPage] 高德地图搜索框选区域POI失败:', e);
+            UI.toast('搜索失败: ' + e.message, 'error');
+        }
+    },
+
     /**
      * 搜索框选区域内的POI并显示红色标记点
      */
@@ -658,28 +788,42 @@ const MapPage = {
      * 开始画框
      */
     async startDrawing() {
-        if (!this.mapInited) {
-            UI.toast('地图未加载', 'warning');
-            return;
-        }
-        
-        // 切换画框模式
-        if (BaiduMap.isDrawing) {
-            // 已经在画框模式，取消
-            BaiduMap.disableDrawing();
-            this.updateDrawButtonState(false);
-            UI.toast('已取消画框模式', 'info');
-        } else {
-            // 进入画框模式
-            this.updateDrawButtonState(true);
-            UI.toast('正在加载绘图工具...', 'info');
-            try {
-                await BaiduMap.enableDrawing();
-                UI.toast('在地图上拖动鼠标画框，松开完成选择', 'info');
-            } catch (err) {
-                console.error('启用画框失败:', err);
+        if (this.currentMapType === 'baidu') {
+            if (!this.mapInited) {
+                UI.toast('地图未加载', 'warning');
+                return;
+            }
+            // 切换画框模式
+            if (BaiduMap.isDrawing) {
+                BaiduMap.disableDrawing();
                 this.updateDrawButtonState(false);
-                UI.toast('绘图工具加载失败', 'error');
+                UI.toast('已取消画框模式', 'info');
+            } else {
+                this.updateDrawButtonState(true);
+                UI.toast('正在加载绘图工具...', 'info');
+                try {
+                    await BaiduMap.enableDrawing();
+                    UI.toast('在地图上拖动鼠标画框，松开完成选择', 'info');
+                } catch (err) {
+                    console.error('启用画框失败:', err);
+                    this.updateDrawButtonState(false);
+                    UI.toast('绘图工具加载失败', 'error');
+                }
+            }
+        } else {
+            // 高德地图
+            if (!this.amapInited) {
+                UI.toast('地图未加载', 'warning');
+                return;
+            }
+            if (AMapWrapper.mouseTool && AMapWrapper.mouseTool._drawTool) {
+                AMapWrapper.disableDrawing();
+                this.updateDrawButtonState(false);
+                UI.toast('已取消画框模式', 'info');
+            } else {
+                this.updateDrawButtonState(true);
+                AMapWrapper.enableDrawing();
+                UI.toast('在地图上拖动鼠标画框，松开完成选择', 'info');
             }
         }
     },
@@ -813,10 +957,15 @@ const MapPage = {
      * 清除所有
      */
     clearAll() {
-        BaiduMap.clearAll();
-        BaiduMap.clearSearchMarker();
-        BaiduMap.clearRedMarkers();
-        BaiduMap.disableDrawing();
+        if (this.currentMapType === 'baidu') {
+            BaiduMap.clearAll();
+            BaiduMap.clearSearchMarker();
+            BaiduMap.clearRedMarkers();
+            BaiduMap.disableDrawing();
+        } else {
+            AMapWrapper.clearAll();
+            AMapWrapper.disableDrawing();
+        }
         this.currentBounds = null;
         this.currentSearchLocation = null;
         this.selectedPois = [];
@@ -833,7 +982,8 @@ const MapPage = {
     updateStatusBounds(bounds) {
         const el = document.getElementById('map-status-bounds');
         if (el) {
-            el.textContent = '选框范围：' + BaiduMap.formatBounds(bounds);
+            const mapApi = this.currentMapType === 'baidu' ? BaiduMap : AMapWrapper;
+            el.textContent = '选框范围：' + mapApi.formatBounds(bounds);
         }
     },
 

@@ -816,7 +816,7 @@ const MapPage = {
                 UI.toast('地图未加载', 'warning');
                 return;
             }
-            if (AMapWrapper.mouseTool && AMapWrapper.mouseTool._drawTool) {
+            if (AMapWrapper.isDrawing) {
                 AMapWrapper.disableDrawing();
                 this.updateDrawButtonState(false);
                 UI.toast('已取消画框模式', 'info');

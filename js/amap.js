@@ -11,6 +11,7 @@ const AMapWrapper = {
     loading: false,
     mouseTool: null,
     currentRectangle: null,
+    isDrawing: false,
     _markers: [],
     _selectedMarkers: [],
     onBoundsChange: null,
@@ -94,13 +95,16 @@ const AMapWrapper = {
     },
 
     /**
-     * 初始化画框工具
+     * 初始化画框工具（使用高德官方AMap.MouseTool）
      */
     initMouseTool() {
         if (!this.map) return;
         if (!this.mouseTool) {
             this.mouseTool = new AMap.MouseTool(this.map);
             this.mouseTool.on('draw', (e) => {
+                // 画框完成，自动关闭画框模式
+                this.isDrawing = false;
+                this.mouseTool.close(false);
                 this.currentRectangle = e.obj;
                 const bounds = this.currentRectangle.getBounds();
                 if (this.onBoundsChange) {
@@ -109,17 +113,19 @@ const AMapWrapper = {
                 if (this.onDrawComplete) {
                     this.onDrawComplete(bounds);
                 }
+                console.log('[AMapWrapper] 画框完成，边界:', bounds);
             });
         }
     },
 
     /**
-     * 启用画框模式
+     * 启用画框模式（使用高德官方矩形绘制工具）
      */
     enableDrawing() {
         if (!this.map) return;
         this.initMouseTool();
         this.clearRectangle();
+        this.isDrawing = true;
         this.mouseTool.rectangle({
             strokeColor: '#0071e3',
             strokeWeight: 2,
@@ -128,15 +134,18 @@ const AMapWrapper = {
             fillOpacity: 0.15,
             strokeStyle: 'solid'
         });
+        console.log('[AMapWrapper] 已启用画框模式');
     },
 
     /**
      * 禁用画框模式
      */
     disableDrawing() {
+        this.isDrawing = false;
         if (this.mouseTool) {
             this.mouseTool.close(false);
         }
+        console.log('[AMapWrapper] 已禁用画框模式');
     },
 
     /**

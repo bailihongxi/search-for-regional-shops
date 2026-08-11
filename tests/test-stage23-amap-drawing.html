@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段23测试 - 高德地图框选功能</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #86868b; margin-bottom: 20px; font-size: 14px; }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .section h2 { font-size: 18px; margin-bottom: 12px; }
+        button {
+            padding: 8px 16px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .test-case {
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            background: #f5f5f7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-case.passed { background: #d1f7d1; }
+        .test-case.failed { background: #ffe5e5; }
+        .icon {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        .icon.passed { background: #34c759; }
+        .icon.failed { background: #ff3b30; }
+        .icon.pending { background: #86868b; }
+        .name { flex: 1; font-size: 13px; }
+        .result { font-size: 12px; font-weight: 500; }
+        .result.passed { color: #34c759; }
+        .result.failed { color: #ff3b30; }
+        .stats { display: flex; gap: 20px; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 28px; font-weight: bold; }
+        .stat-value.passed { color: #34c759; }
+        .stat-value.failed { color: #ff3b30; }
+        .stat-value.total { color: #0071e3; }
+        .stat-label { font-size: 12px; color: #86868b; }
+        .log {
+            background: #1d1d1f;
+            color: #f5f5f7;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 11px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-line { padding: 2px 0; }
+        .log-info { color: #5ac8fa; }
+        .log-success { color: #34c759; }
+        .log-error { color: #ff3b30; }
+        .cat-header {
+            font-weight: 600;
+            color: #86868b;
+            margin: 12px 0 6px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>阶段23测试 - 高德地图框选功能</h1>
+        <p class="subtitle">问题16：高德地图加载完成后加上框选功能，使用高德官方框选工具</p>
+
+        <div class="section">
+            <h2>测试说明</h2>
+            <p style="color: #86868b; font-size: 13px; margin-bottom: 12px;">
+                验证高德地图使用官方AMap.MouseTool框选工具，画框完成后自动关闭画框模式
+            </p>
+            <button onclick="runAllTests()">运行所有测试</button>
+            <button onclick="clearResults()">清除结果</button>
+        </div>
+
+        <div class="section">
+            <h2>测试用例</h2>
+            <div id="test-cases"></div>
+        </div>
+
+        <div class="section">
+            <h2>测试结果</h2>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value total" id="total">0</div>
+                    <div class="stat-label">总数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value passed" id="passed">0</div>
+                    <div class="stat-label">通过</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value failed" id="failed">0</div>
+                    <div class="stat-label">失败</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>测试日志</h2>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        var testResults = [];
+
+        var testCases = [
+            // 框选工具状态
+            { id: 1, name: 'isDrawing属性存在', cat: '框选工具状态' },
+            { id: 2, name: 'isDrawing默认值为false', cat: '框选工具状态' },
+            { id: 3, name: 'enableDrawing设置isDrawing为true', cat: '框选工具状态' },
+            { id: 4, name: 'disableDrawing设置isDrawing为false', cat: '框选工具状态' },
+            // 官方框选工具
+            { id: 5, name: 'initMouseTool方法存在', cat: '官方框选工具' },
+            { id: 6, name: '使用AMap.MouseTool官方工具', cat: '官方框选工具' },
+            { id: 7, name: 'mouseTool.rectangle方法调用', cat: '官方框选工具' },
+            { id: 8, name: '画框完成事件绑定', cat: '官方框选工具' },
+            { id: 9, name: '画框完成后自动关闭画框模式', cat: '官方框选工具' },
+            { id: 10, name: '矩形样式配置正确', cat: '官方框选工具' },
+            // 地图页集成
+            { id: 11, name: '高德地图startDrawing使用isDrawing判断', cat: '地图页集成' },
+            { id: 12, name: '高德地图画框模式切换逻辑正确', cat: '地图页集成' },
+            { id: 13, name: 'bindAMapEvents绑定onDrawComplete', cat: '地图页集成' },
+            { id: 14, name: '画框完成后触发搜索POI', cat: '地图页集成' },
+            { id: 15, name: 'clearAll支持高德地图清除', cat: '地图页集成' }
+        ];
+
+        function log(msg, type) {
+            type = type || 'info';
+            var logDiv = document.getElementById('log');
+            var time = new Date().toLocaleTimeString();
+            var line = document.createElement('div');
+            line.className = 'log-line log-' + type;
+            line.textContent = '[' + time + '] ' + msg;
+            logDiv.insertBefore(line, logDiv.firstChild);
+        }
+
+        function renderTests() {
+            var container = document.getElementById('test-cases');
+            container.innerHTML = '';
+            var currentCat = '';
+            testCases.forEach(function(test) {
+                if (test.cat !== currentCat) {
+                    currentCat = test.cat;
+                    var header = document.createElement('div');
+                    header.className = 'cat-header';
+                    header.textContent = currentCat;
+                    container.appendChild(header);
+                }
+                var result = testResults.find(function(r) { return r.id === test.id; });
+                var status = result ? result.status : 'pending';
+                var msg = result ? result.message : '待测试';
+                var div = document.createElement('div');
+                div.className = 'test-case ' + status;
+                div.innerHTML = '<div class="icon ' + status + '">' +
+                    (status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?') +
+                    '</div><div class="name">' + test.id + '. ' + test.name +
+                    '</div><div class="result ' + status + '">' + msg + '</div>';
+                container.appendChild(div);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('total').textContent = testCases.length;
+            document.getElementById('passed').textContent = testResults.filter(function(r) { return r.status === 'passed'; }).length;
+            document.getElementById('failed').textContent = testResults.filter(function(r) { return r.status === 'failed'; }).length;
+        }
+
+        function pass(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'passed', message: msg });
+            log('测试' + id + '通过: ' + msg, 'success');
+            renderTests();
+            updateStats();
+        }
+
+        function fail(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'failed', message: msg });
+            log('测试' + id + '失败: ' + msg, 'error');
+            renderTests();
+            updateStats();
+        }
+
+        function clearResults() {
+            testResults = [];
+            renderTests();
+            updateStats();
+            document.getElementById('log').innerHTML = '';
+            log('结果已清除', 'info');
+        }
+
+        function runAllTests() {
+            log('开始运行所有测试...', 'info');
+            testResults = [];
+            renderTests();
+
+            // 测试1: isDrawing属性存在
+            if ('isDrawing' in AMapWrapper) {
+                pass(1, 'isDrawing属性存在');
+            } else {
+                fail(1, 'isDrawing属性不存在');
+            }
+
+            // 测试2: isDrawing默认值为false
+            if (AMapWrapper.isDrawing === false) {
+                pass(2, 'isDrawing默认值为false');
+            } else {
+                fail(2, 'isDrawing默认值不正确: ' + AMapWrapper.isDrawing);
+            }
+
+            // 测试3: enableDrawing设置isDrawing为true
+            try {
+                var enableStr = AMapWrapper.enableDrawing.toString();
+                if (enableStr.includes('this.isDrawing = true')) {
+                    pass(3, 'enableDrawing设置isDrawing为true');
+                } else {
+                    fail(3, 'enableDrawing未设置isDrawing为true');
+                }
+            } catch (err) {
+                fail(3, '测试异常: ' + err.message);
+            }
+
+            // 测试4: disableDrawing设置isDrawing为false
+            try {
+                var disableStr = AMapWrapper.disableDrawing.toString();
+                if (disableStr.includes('this.isDrawing = false')) {
+                    pass(4, 'disableDrawing设置isDrawing为false');
+                } else {
+                    fail(4, 'disableDrawing未设置isDrawing为false');
+                }
+            } catch (err) {
+                fail(4, '测试异常: ' + err.message);
+            }
+
+            // 测试5: initMouseTool方法存在
+            if (typeof AMapWrapper.initMouseTool === 'function') {
+                pass(5, 'initMouseTool方法存在');
+            } else {
+                fail(5, 'initMouseTool方法不存在');
+            }
+
+            // 测试6: 使用AMap.MouseTool官方工具
+            try {
+                var initStr = AMapWrapper.initMouseTool.toString();
+                if (initStr.includes('AMap.MouseTool')) {
+                    pass(6, '使用AMap.MouseTool官方工具');
+                } else {
+                    fail(6, '未使用AMap.MouseTool官方工具');
+                }
+            } catch (err) {
+                fail(6, '测试异常: ' + err.message);
+            }
+
+            // 测试7: mouseTool.rectangle方法调用
+            try {
+                var enableStr = AMapWrapper.enableDrawing.toString();
+                if (enableStr.includes('mouseTool.rectangle')) {
+                    pass(7, 'mouseTool.rectangle方法调用');
+                } else {
+                    fail(7, '未调用mouseTool.rectangle方法');
+                }
+            } catch (err) {
+                fail(7, '测试异常: ' + err.message);
+            }
+
+            // 测试8: 画框完成事件绑定
+            try {
+                var initStr = AMapWrapper.initMouseTool.toString();
+                if (initStr.includes("mouseTool.on('draw'") || initStr.includes('mouseTool.on("draw"')) {
+                    pass(8, '画框完成事件绑定');
+                } else {
+                    fail(8, '未绑定画框完成事件');
+                }
+            } catch (err) {
+                fail(8, '测试异常: ' + err.message);
+            }
+
+            // 测试9: 画框完成后自动关闭画框模式
+            try {
+                var initStr = AMapWrapper.initMouseTool.toString();
+                if (initStr.includes('this.isDrawing = false') && initStr.includes('mouseTool.close')) {
+                    pass(9, '画框完成后自动关闭画框模式');
+                } else {
+                    fail(9, '画框完成后未自动关闭画框模式');
+                }
+            } catch (err) {
+                fail(9, '测试异常: ' + err.message);
+            }
+
+            // 测试10: 矩形样式配置正确
+            try {
+                var enableStr = AMapWrapper.enableDrawing.toString();
+                var hasStrokeColor = enableStr.includes("strokeColor: '#0071e3'");
+                var hasFillColor = enableStr.includes("fillColor: '#0071e3'");
+                var hasFillOpacity = enableStr.includes('fillOpacity: 0.15');
+                if (hasStrokeColor && hasFillColor && hasFillOpacity) {
+                    pass(10, '矩形样式配置正确');
+                } else {
+                    fail(10, '矩形样式配置不完整');
+                }
+            } catch (err) {
+                fail(10, '测试异常: ' + err.message);
+            }
+
+            // 测试11: 高德地图startDrawing使用isDrawing判断
+            try {
+                var startStr = MapPage.startDrawing.toString();
+                // 检查高德地图分支是否使用isDrawing
+                var amapBranch = startStr.substring(startStr.indexOf('高德地图'));
+                if (amapBranch.includes('AMapWrapper.isDrawing')) {
+                    pass(11, '高德地图startDrawing使用isDrawing判断');
+                } else {
+                    fail(11, '高德地图startDrawing未使用isDrawing判断');
+                }
+            } catch (err) {
+                fail(11, '测试异常: ' + err.message);
+            }
+
+            // 测试12: 高德地图画框模式切换逻辑正确
+            try {
+                var startStr = MapPage.startDrawing.toString();
+                var amapBranch = startStr.substring(startStr.indexOf('高德地图'));
+                var hasEnable = amapBranch.includes('AMapWrapper.enableDrawing()');
+                var hasDisable = amapBranch.includes('AMapWrapper.disableDrawing()');
+                if (hasEnable && hasDisable) {
+                    pass(12, '高德地图画框模式切换逻辑正确');
+                } else {
+                    fail(12, '高德地图画框模式切换逻辑不完整');
+                }
+            } catch (err) {
+                fail(12, '测试异常: ' + err.message);
+            }
+
+            // 测试13: bindAMapEvents绑定onDrawComplete
+            try {
+                var bindStr = MapPage.bindAMapEvents.toString();
+                if (bindStr.includes('onDrawComplete')) {
+                    pass(13, 'bindAMapEvents绑定onDrawComplete');
+                } else {
+                    fail(13, 'bindAMapEvents未绑定onDrawComplete');
+                }
+            } catch (err) {
+                fail(13, '测试异常: ' + err.message);
+            }
+
+            // 测试14: 画框完成后触发搜索POI
+            try {
+                var bindStr = MapPage.bindAMapEvents.toString();
+                if (bindStr.includes('searchBoundsAndSelectAllAMap')) {
+                    pass(14, '画框完成后触发搜索POI');
+                } else {
+                    fail(14, '画框完成后未触发搜索POI');
+                }
+            } catch (err) {
+                fail(14, '测试异常: ' + err.message);
+            }
+
+            // 测试15: clearAll支持高德地图清除
+            try {
+                var clearStr = MapPage.clearAll.toString();
+                if (clearStr.includes('AMapWrapper.clearAll()')) {
+                    pass(15, 'clearAll支持高德地图清除');
+                } else {
+                    fail(15, 'clearAll未支持高德地图清除');
+                }
+            } catch (err) {
+                fail(15, '测试异常: ' + err.message);
+            }
+
+            setTimeout(function() {
+                log('所有测试完成! 通过: ' + testResults.filter(function(r) { return r.status === 'passed'; }).length + '/' + testCases.length, 'success');
+            }, 500);
+        }
+
+        window.onload = function() {
+            renderTests();
+            updateStats();
+            log('测试页面加载完成', 'info');
+        };
+    </script>
+
+    <!-- 引入项目文件 -->
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/amap.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/pages/settings.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+</body>
+</html>

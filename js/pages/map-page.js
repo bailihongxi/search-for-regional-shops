@@ -80,6 +80,8 @@ const MapPage = {
             document.getElementById('map-switch-amap').style.background = 'transparent';
             document.getElementById('map-switch-amap').style.color = '#86868b';
             this.currentMapType = 'baidu';
+            // 更新画框按钮可用性
+            this.updateDrawButtonAvailability();
             UI.toast('已切换到百度地图', 'info');
         } else if (type === 'amap') {
             // 检查高德配置
@@ -111,6 +113,8 @@ const MapPage = {
             document.getElementById('map-switch-baidu').style.background = 'transparent';
             document.getElementById('map-switch-baidu').style.color = '#86868b';
             this.currentMapType = 'amap';
+            // 更新画框按钮可用性
+            this.updateDrawButtonAvailability();
             UI.toast('已切换到高德地图', 'info');
         }
     },
@@ -128,6 +132,16 @@ const MapPage = {
             // 画框完成后自动搜索POI并全部选中
             this.searchBoundsAndSelectAllAMap(bounds);
         };
+
+        // 监听高德地图缩放级别变化
+        if (AMapWrapper.map) {
+            AMapWrapper.map.on('zoomend', () => {
+                this.updateDrawButtonAvailability();
+            });
+
+            // 初始化时检查一次
+            this.updateDrawButtonAvailability();
+        }
     },
 
     /**
@@ -625,23 +639,40 @@ const MapPage = {
     },
     
     /**
-     * 根据缩放级别更新画框按钮可用性
+     * 根据缩放级别更新画框按钮可用性（支持百度/高德双地图）
      */
     updateDrawButtonAvailability() {
         const btn = document.getElementById('map-draw-btn');
-        if (!btn || !BaiduMap.map) return;
-        
-        const zoom = BaiduMap.map.getZoom();
-        const maxZoom = BaiduMap.map.getMaxZoom ? BaiduMap.map.getMaxZoom() : 19;
-        
+        if (!btn) return;
+
+        let zoom = null;
+        let maxZoom = 19;
+
+        if (this.currentMapType === 'baidu' && BaiduMap.map) {
+            // 百度地图
+            zoom = BaiduMap.map.getZoom();
+            maxZoom = BaiduMap.map.getMaxZoom ? BaiduMap.map.getMaxZoom() : 19;
+        } else if (this.currentMapType === 'amap' && AMapWrapper.map) {
+            // 高德地图
+            zoom = AMapWrapper.getZoom();
+            maxZoom = 20; // 高德地图默认最大缩放级别为20
+        } else {
+            // 地图未初始化，默认禁用
+            btn.disabled = true;
+            btn.style.opacity = '0.5';
+            btn.style.cursor = 'not-allowed';
+            btn.title = '地图未加载';
+            return;
+        }
+
         // 当缩放级别达到最大级别-3以上时，启用画框按钮
         const minDrawZoom = maxZoom - 3;
         const canDraw = zoom >= minDrawZoom;
-        
+
         btn.disabled = !canDraw;
         btn.style.opacity = canDraw ? '1' : '0.5';
         btn.style.cursor = canDraw ? 'pointer' : 'not-allowed';
-        
+
         if (!canDraw) {
             btn.title = `请将地图放大到 ${minDrawZoom} 级以上再使用画框工具（当前 ${zoom} 级）`;
         } else {

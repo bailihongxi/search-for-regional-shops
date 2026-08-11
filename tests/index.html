@@ -197,15 +197,15 @@
 
         <div class="summary-cards">
             <div class="card">
-                <div class="card-value blue">24</div>
+                <div class="card-value blue">25</div>
                 <div class="card-label">测试阶段总数</div>
             </div>
             <div class="card">
-                <div class="card-value green">6</div>
+                <div class="card-value green">7</div>
                 <div class="card-label">本次新增测试</div>
             </div>
             <div class="card">
-                <div class="card-value orange">90</div>
+                <div class="card-value orange">102</div>
                 <div class="card-label">本次新增用例</div>
             </div>
             <div class="card">
@@ -215,8 +215,8 @@
         </div>
 
         <div class="section latest-section">
-            <h2>本次新增测试（问题11-17）</h2>
-            <div class="latest-tests" style="grid-template-columns: repeat(3, 1fr);">
+            <h2>本次新增测试（问题11-18）</h2>
+            <div class="latest-tests" style="grid-template-columns: repeat(4, 1fr);">
                 <div class="latest-card">
                     <h3>阶段19 - 取消周边搜索</h3>
                     <p>问题11：移除搜索地点后自动搜索周边1km POI</p>
@@ -330,6 +330,25 @@
                         </div>
                     </div>
                     <a href="test-stage24-amap-poi-summary.html" class="latest-link">查看详情 →</a>
+                </div>
+                <div class="latest-card">
+                    <h3>阶段25 - 画框按钮可用性</h3>
+                    <p>问题18：高德地图画框按钮根据缩放级别正确启用/禁用</p>
+                    <div class="latest-stats">
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">12</div>
+                            <div class="latest-stat-label">用例</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">12</div>
+                            <div class="latest-stat-label">通过</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">0</div>
+                            <div class="latest-stat-label">失败</div>
+                        </div>
+                    </div>
+                    <a href="test-stage25-amap-draw-button.html" class="latest-link">查看详情 →</a>
                 </div>
             </div>
         </div>
@@ -529,13 +548,22 @@
                     </div>
                     <div class="test-arrow">→</div>
                 </a>
+                <a href="test-stage25-amap-draw-button.html" class="test-item">
+                    <div class="test-number new">25</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段25 - 高德地图画框按钮可用性<span class="new-badge">NEW</span></div>
+                        <div class="test-desc">切换到高德地图后画框按钮正确启用/禁用</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
             </div>
         </div>
 
         <div class="section">
             <h2>Git提交记录</h2>
             <div style="background: #f5f5f7; border-radius: 8px; padding: 16px; font-family: monospace; font-size: 13px;">
-                <div style="margin-bottom: 8px; color: #34c759;">✓ 待提交 - feat: 高德地图商户标识与数据汇总（问题17）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 待提交 - fix: 修复高德地图画框按钮可用性问题（问题18）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 780710a - feat: 高德地图商户标识与数据汇总功能（问题17）</div>
                 <div style="margin-bottom: 8px; color: #34c759;">✓ 3b937f4 - feat: 完善高德地图框选功能，使用官方AMap.MouseTool工具（问题16）</div>
                 <div style="margin-bottom: 8px; color: #34c759;">✓ bff475e - feat: 添加高德地图支持，实现双地图切换（问题15）</div>
                 <div style="margin-bottom: 8px; color: #34c759;">✓ 488bc0c - feat: 修复提交保存bug并取消红点功能（问题13、14）</div>

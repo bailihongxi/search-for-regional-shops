@@ -292,8 +292,8 @@
         // 初始化地图
         window.addEventListener('load', async () => {
             try {
-                // 使用测试AK（用户提供的AK）
-                await BaiduMap.init('map-container', 'mWvuif8l1PF2XKsoV5tYvWKRkXVcERjK');
+                // 使用测试AK（请替换为您自己的百度地图AK）
+                await BaiduMap.init('map-container', 'YOUR_BAIDU_MAP_AK');
                 console.log('地图初始化成功');
             } catch (e) {
                 console.error('地图初始化失败:', e);

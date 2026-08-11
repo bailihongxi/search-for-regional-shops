@@ -32,25 +32,38 @@ const MapPage = {
             }
         }
 
-        // 检查AK配置
-        const ak = await DB.getConfig('baidu_ak');
-        if (!ak) {
+        // 检查AK配置（支持百度或高德，只要配置一个即可使用）
+        const baiduAk = await DB.getConfig('baidu_ak');
+        const amapKey = await DB.getConfig('amap_key');
+        const amapSecurity = await DB.getConfig('amap_security');
+        const hasBaidu = !!baiduAk;
+        const hasAmap = !!(amapKey && amapSecurity);
+
+        if (!hasBaidu && !hasAmap) {
+            // 两个都没配置，显示提示
             this.showNoAKTip();
             return;
         }
 
-        // 初始化地图
-        if (!this.mapInited) {
+        // 至少配置了一个地图，隐藏提示
+        this.hideNoAKTip();
+
+        // 初始化百度地图（如果配置了百度AK）
+        if (hasBaidu && !this.mapInited) {
             try {
-                await BaiduMap.init('baidu-map', ak);
+                await BaiduMap.init('baidu-map', baiduAk);
                 this.mapInited = true;
-                this.hideNoAKTip();
                 this.bindMapEvents();
-                console.log('[MapPage] 地图初始化成功');
+                console.log('[MapPage] 百度地图初始化成功');
             } catch (e) {
-                UI.toast('地图加载失败: ' + e.message, 'error');
-                console.error('[MapPage] 地图初始化失败:', e);
+                UI.toast('百度地图加载失败: ' + e.message, 'error');
+                console.error('[MapPage] 百度地图初始化失败:', e);
             }
+        }
+
+        // 如果只配置了高德AK，自动切换到高德地图
+        if (!hasBaidu && hasAmap && this.currentMapType === 'baidu') {
+            this.switchMap('amap');
         }
     },
 

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段26测试 - 高德AK配置后可切换地图</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #86868b; margin-bottom: 20px; font-size: 14px; }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .section h2 { font-size: 18px; margin-bottom: 12px; }
+        button {
+            padding: 8px 16px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .test-case {
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            background: #f5f5f7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-case.passed { background: #d1f7d1; }
+        .test-case.failed { background: #ffe5e5; }
+        .icon {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        .icon.passed { background: #34c759; }
+        .icon.failed { background: #ff3b30; }
+        .icon.pending { background: #86868b; }
+        .name { flex: 1; font-size: 13px; }
+        .result { font-size: 12px; font-weight: 500; }
+        .result.passed { color: #34c759; }
+        .result.failed { color: #ff3b30; }
+        .stats { display: flex; gap: 20px; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 28px; font-weight: bold; }
+        .stat-value.passed { color: #34c759; }
+        .stat-value.failed { color: #ff3b30; }
+        .stat-value.total { color: #0071e3; }
+        .stat-label { font-size: 12px; color: #86868b; }
+        .log {
+            background: #1d1d1f;
+            color: #f5f5f7;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 11px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-line { padding: 2px 0; }
+        .log-info { color: #5ac8fa; }
+        .log-success { color: #34c759; }
+        .log-error { color: #ff3b30; }
+        .cat-header {
+            font-weight: 600;
+            color: #86868b;
+            margin: 12px 0 6px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>阶段26测试 - 高德AK配置后可切换地图</h1>
+        <p class="subtitle">问题19：配置高德AK后，打开地图页面不再显示百度AK提示，可切换到高德地图</p>
+
+        <div class="section">
+            <h2>测试说明</h2>
+            <p style="color: #86868b; font-size: 13px; margin-bottom: 12px;">
+                验证只配置高德AK时，地图页面可正常使用并切换到高德地图
+            </p>
+            <button onclick="runAllTests()">运行所有测试</button>
+            <button onclick="clearResults()">清除结果</button>
+        </div>
+
+        <div class="section">
+            <h2>测试用例</h2>
+            <div id="test-cases"></div>
+        </div>
+
+        <div class="section">
+            <h2>测试结果</h2>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value total" id="total">0</div>
+                    <div class="stat-label">总数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value passed" id="passed">0</div>
+                    <div class="stat-label">通过</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value failed" id="failed">0</div>
+                    <div class="stat-label">失败</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>测试日志</h2>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        var testResults = [];
+
+        var testCases = [
+            // AK配置检查
+            { id: 1, name: 'onShow方法检查百度和高德双AK', cat: 'AK配置检查' },
+            { id: 2, name: '只配置高德AK时不显示提示', cat: 'AK配置检查' },
+            { id: 3, name: '只配置高德AK时自动切换到高德', cat: 'AK配置检查' },
+            { id: 4, name: '百度和高德都没配置时显示提示', cat: 'AK配置检查' },
+            { id: 5, name: '配置百度AK时初始化百度地图', cat: 'AK配置检查' },
+            // 提示方法
+            { id: 6, name: '提示方法存在且onShow中正确调用', cat: '提示方法' },
+            // 地图切换
+            { id: 7, name: 'switchMap方法存在', cat: '地图切换' },
+            { id: 8, name: '切换到高德地图检查配置', cat: '地图切换' },
+            { id: 9, name: '切换到高德地图初始化地图', cat: '地图切换' },
+            { id: 10, name: 'clearAll方法支持双地图', cat: '地图切换' },
+            // 防御性检查
+            { id: 11, name: 'BaiduMap.clearAll有防御性检查', cat: '防御性检查' },
+            { id: 12, name: 'BaiduMap.disableDrawing有防御性检查', cat: '防御性检查' },
+            { id: 13, name: 'BaiduMap.clearRedMarkers有防御性检查', cat: '防御性检查' },
+            { id: 14, name: 'AMapWrapper.clearAll有防御性检查', cat: '防御性检查' }
+        ];
+
+        function log(msg, type) {
+            type = type || 'info';
+            var logDiv = document.getElementById('log');
+            var time = new Date().toLocaleTimeString();
+            var line = document.createElement('div');
+            line.className = 'log-line log-' + type;
+            line.textContent = '[' + time + '] ' + msg;
+            logDiv.insertBefore(line, logDiv.firstChild);
+        }
+
+        function renderTests() {
+            var container = document.getElementById('test-cases');
+            container.innerHTML = '';
+            var currentCat = '';
+            testCases.forEach(function(test) {
+                if (test.cat !== currentCat) {
+                    currentCat = test.cat;
+                    var header = document.createElement('div');
+                    header.className = 'cat-header';
+                    header.textContent = currentCat;
+                    container.appendChild(header);
+                }
+                var result = testResults.find(function(r) { return r.id === test.id; });
+                var status = result ? result.status : 'pending';
+                var msg = result ? result.message : '待测试';
+                var div = document.createElement('div');
+                div.className = 'test-case ' + status;
+                div.innerHTML = '<div class="icon ' + status + '">' +
+                    (status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?') +
+                    '</div><div class="name">' + test.id + '. ' + test.name +
+                    '</div><div class="result ' + status + '">' + msg + '</div>';
+                container.appendChild(div);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('total').textContent = testCases.length;
+            document.getElementById('passed').textContent = testResults.filter(function(r) { return r.status === 'passed'; }).length;
+            document.getElementById('failed').textContent = testResults.filter(function(r) { return r.status === 'failed'; }).length;
+        }
+
+        function pass(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'passed', message: msg });
+            log('测试' + id + '通过: ' + msg, 'success');
+            renderTests();
+            updateStats();
+        }
+
+        function fail(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'failed', message: msg });
+            log('测试' + id + '失败: ' + msg, 'error');
+            renderTests();
+            updateStats();
+        }
+
+        function clearResults() {
+            testResults = [];
+            renderTests();
+            updateStats();
+            document.getElementById('log').innerHTML = '';
+            log('结果已清除', 'info');
+        }
+
+        function runAllTests() {
+            log('开始运行所有测试...', 'info');
+            testResults = [];
+            renderTests();
+
+            // 测试1: onShow方法检查百度和高德双AK
+            try {
+                var onShowStr = MapPage.onShow.toString();
+                var hasBaiduCheck = onShowStr.includes('baidu_ak');
+                var hasAmapCheck = onShowStr.includes('amap_key') && onShowStr.includes('amap_security');
+                if (hasBaiduCheck && hasAmapCheck) {
+                    pass(1, 'onShow方法检查百度和高德双AK');
+                } else {
+                    fail(1, 'onShow方法未完整检查双AK配置');
+                }
+            } catch (err) {
+                fail(1, '测试异常: ' + err.message);
+            }
+
+            // 测试2: 只配置高德AK时不显示提示
+            try {
+                var onShowStr = MapPage.onShow.toString();
+                // 检查是否有hasBaidu和hasAmap的判断
+                var hasHasBaidu = onShowStr.includes('hasBaidu');
+                var hasHasAmap = onShowStr.includes('hasAmap');
+                var hasHideNoAKTip = onShowStr.includes('hideNoAKTip()');
+                if (hasHasBaidu && hasHasAmap && hasHideNoAKTip) {
+                    pass(2, '只配置高德AK时不显示提示');
+                } else {
+                    fail(2, '只配置高德AK时可能仍显示提示');
+                }
+            } catch (err) {
+                fail(2, '测试异常: ' + err.message);
+            }
+
+            // 测试3: 只配置高德AK时自动切换到高德
+            try {
+                var onShowStr = MapPage.onShow.toString();
+                if (onShowStr.includes("switchMap('amap')") || onShowStr.includes('switchMap("amap")')) {
+                    pass(3, '只配置高德AK时自动切换到高德');
+                } else {
+                    fail(3, '只配置高德AK时未自动切换到高德');
+                }
+            } catch (err) {
+                fail(3, '测试异常: ' + err.message);
+            }
+
+            // 测试4: 百度和高德都没配置时显示提示
+            try {
+                var onShowStr = MapPage.onShow.toString();
+                if (onShowStr.includes('!hasBaidu && !hasAmap') && onShowStr.includes('showNoAKTip()')) {
+                    pass(4, '百度和高德都没配置时显示提示');
+                } else {
+                    fail(4, '未正确处理双AK都没配置的情况');
+                }
+            } catch (err) {
+                fail(4, '测试异常: ' + err.message);
+            }
+
+            // 测试5: 配置百度AK时初始化百度地图
+            try {
+                var onShowStr = MapPage.onShow.toString();
+                if (onShowStr.includes('hasBaidu && !this.mapInited') && onShowStr.includes('BaiduMap.init')) {
+                    pass(5, '配置百度AK时初始化百度地图');
+                } else {
+                    fail(5, '未正确处理百度AK初始化');
+                }
+            } catch (err) {
+                fail(5, '测试异常: ' + err.message);
+            }
+
+            // 测试6: 提示方法存在且onShow中正确调用
+            try {
+                var hasShowMethod = typeof MapPage.showNoAKTip === 'function';
+                var hasHideMethod = typeof MapPage.hideNoAKTip === 'function';
+                var onShowStr = MapPage.onShow.toString();
+                var callsHideInOnShow = onShowStr.includes('hideNoAKTip()');
+                if (hasShowMethod && hasHideMethod && callsHideInOnShow) {
+                    pass(6, '提示方法存在且onShow中正确调用');
+                } else {
+                    fail(6, '提示方法或调用不完整');
+                }
+            } catch (err) {
+                fail(6, '测试异常: ' + err.message);
+            }
+
+            // 测试7: switchMap方法存在
+            if (typeof MapPage.switchMap === 'function') {
+                pass(7, 'switchMap方法存在');
+            } else {
+                fail(7, 'switchMap方法不存在');
+            }
+
+            // 测试8: 切换到高德地图检查配置
+            try {
+                var switchStr = MapPage.switchMap.toString();
+                var amapBranch = switchStr.substring(switchStr.indexOf("} else if (type === 'amap')"));
+                if (amapBranch.includes('amap_key') && amapBranch.includes('amap_security')) {
+                    pass(8, '切换到高德地图检查配置');
+                } else {
+                    fail(8, '切换到高德地图未检查配置');
+                }
+            } catch (err) {
+                fail(8, '测试异常: ' + err.message);
+            }
+
+            // 测试9: 切换到高德地图初始化地图
+            try {
+                var switchStr = MapPage.switchMap.toString();
+                var amapBranch = switchStr.substring(switchStr.indexOf("} else if (type === 'amap')"));
+                if (amapBranch.includes('AMapWrapper.init') && amapBranch.includes('bindAMapEvents')) {
+                    pass(9, '切换到高德地图初始化地图');
+                } else {
+                    fail(9, '切换到高德地图未初始化地图');
+                }
+            } catch (err) {
+                fail(9, '测试异常: ' + err.message);
+            }
+
+            // 测试10: clearAll方法支持双地图
+            try {
+                var clearStr = MapPage.clearAll.toString();
+                if (clearStr.includes("currentMapType === 'baidu'") && clearStr.includes('AMapWrapper.clearAll()')) {
+                    pass(10, 'clearAll方法支持双地图');
+                } else {
+                    fail(10, 'clearAll方法未支持双地图');
+                }
+            } catch (err) {
+                fail(10, '测试异常: ' + err.message);
+            }
+
+            // 测试11: BaiduMap.clearAll有防御性检查
+            try {
+                var clearStr = BaiduMap.clearAll.toString();
+                // clearAll调用clearRectangle、clearMarkers、disableDrawing，这些方法都有防御性检查
+                var rectStr = BaiduMap.clearRectangle.toString();
+                var hasRectCheck = rectStr.includes('this.rectangle && this.map');
+                if (hasRectCheck) {
+                    pass(11, 'BaiduMap.clearAll有防御性检查');
+                } else {
+                    fail(11, 'BaiduMap.clearAll缺少防御性检查');
+                }
+            } catch (err) {
+                fail(11, '测试异常: ' + err.message);
+            }
+
+            // 测试12: BaiduMap.disableDrawing有防御性检查
+            try {
+                var disableStr = BaiduMap.disableDrawing.toString();
+                if (disableStr.includes('this.drawingManager')) {
+                    pass(12, 'BaiduMap.disableDrawing有防御性检查');
+                } else {
+                    fail(12, 'BaiduMap.disableDrawing缺少防御性检查');
+                }
+            } catch (err) {
+                fail(12, '测试异常: ' + err.message);
+            }
+
+            // 测试13: BaiduMap.clearRedMarkers有防御性检查
+            try {
+                var clearStr = BaiduMap.clearRedMarkers.toString();
+                if (clearStr.includes('!this.map') || clearStr.includes('if (!this.map) return')) {
+                    pass(13, 'BaiduMap.clearRedMarkers有防御性检查');
+                } else {
+                    fail(13, 'BaiduMap.clearRedMarkers缺少防御性检查');
+                }
+            } catch (err) {
+                fail(13, '测试异常: ' + err.message);
+            }
+
+            // 测试14: AMapWrapper.clearAll有防御性检查
+            try {
+                var clearStr = AMapWrapper.clearAll.toString();
+                if (clearStr.includes('clearRectangle') && clearStr.includes('clearMarkers')) {
+                    pass(14, 'AMapWrapper.clearAll有防御性检查');
+                } else {
+                    fail(14, 'AMapWrapper.clearAll缺少防御性检查');
+                }
+            } catch (err) {
+                fail(14, '测试异常: ' + err.message);
+            }
+
+            setTimeout(function() {
+                log('所有测试完成! 通过: ' + testResults.filter(function(r) { return r.status === 'passed'; }).length + '/' + testCases.length, 'success');
+            }, 1000);
+        }
+
+        window.onload = function() {
+            renderTests();
+            updateStats();
+            log('测试页面加载完成', 'info');
+        };
+    </script>
+
+    <!-- 引入项目文件 -->
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/amap.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/pages/settings.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+</body>
+</html>

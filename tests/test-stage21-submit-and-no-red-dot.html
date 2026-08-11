@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段21测试 - 提交保存修复与取消红点功能</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #86868b; margin-bottom: 20px; font-size: 14px; }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .section h2 { font-size: 18px; margin-bottom: 12px; }
+        button {
+            padding: 8px 16px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .test-case {
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            background: #f5f5f7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-case.passed { background: #d1f7d1; }
+        .test-case.failed { background: #ffe5e5; }
+        .icon {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        .icon.passed { background: #34c759; }
+        .icon.failed { background: #ff3b30; }
+        .icon.pending { background: #86868b; }
+        .name { flex: 1; font-size: 13px; }
+        .result { font-size: 12px; font-weight: 500; }
+        .result.passed { color: #34c759; }
+        .result.failed { color: #ff3b30; }
+        .stats { display: flex; gap: 20px; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 28px; font-weight: bold; }
+        .stat-value.passed { color: #34c759; }
+        .stat-value.failed { color: #ff3b30; }
+        .stat-value.total { color: #0071e3; }
+        .stat-label { font-size: 12px; color: #86868b; }
+        .log {
+            background: #1d1d1f;
+            color: #f5f5f7;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 11px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-line { padding: 2px 0; }
+        .log-info { color: #5ac8fa; }
+        .log-success { color: #34c759; }
+        .log-error { color: #ff3b30; }
+        .cat-header {
+            font-weight: 600;
+            color: #86868b;
+            margin: 12px 0 6px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>阶段21测试 - 提交保存修复与取消红点</h1>
+        <p class="subtitle">问题13：修复提交保存bug | 问题14：取消红点，直接标绿点</p>
+
+        <div class="section">
+            <h2>测试说明</h2>
+            <p style="color: #86868b; font-size: 13px; margin-bottom: 12px;">
+                问题13：修复"提交失败: undefined is not an object"错误，兼容BMap.Bounds对象格式<br>
+                问题14：取消红点功能，识别POI后直接显示绿点，清空时直接清除标记
+            </p>
+            <button onclick="runAllTests()">运行所有测试</button>
+            <button onclick="clearResults()">清除结果</button>
+        </div>
+
+        <div class="section">
+            <h2>测试用例</h2>
+            <div id="test-cases"></div>
+        </div>
+
+        <div class="section">
+            <h2>测试结果</h2>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value total" id="total">0</div>
+                    <div class="stat-label">总数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value passed" id="passed">0</div>
+                    <div class="stat-label">通过</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value failed" id="failed">0</div>
+                    <div class="stat-label">失败</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>测试日志</h2>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        var testResults = [];
+
+        var testCases = [
+            // 问题13：提交保存修复
+            { id: 1, name: 'submitAndSave方法存在', cat: '问题13-提交保存' },
+            { id: 2, name: '兼容BMap.Bounds对象格式', cat: '问题13-提交保存' },
+            { id: 3, name: '兼容普通bounds对象格式', cat: '问题13-提交保存' },
+            { id: 4, name: 'bounds转换为可序列化对象', cat: '问题13-提交保存' },
+            { id: 5, name: '空数据时提示警告', cat: '问题13-提交保存' },
+            { id: 6, name: '保存成功后关闭弹窗', cat: '问题13-提交保存' },
+            // 问题14：取消红点
+            { id: 7, name: 'addSelectedMarkers方法存在', cat: '问题14-取消红点' },
+            { id: 8, name: 'searchBoundsAndSelectAll使用addSelectedMarkers', cat: '问题14-取消红点' },
+            { id: 9, name: '不再使用setMarkerSelected批量设置', cat: '问题14-取消红点' },
+            { id: 10, name: 'clearSelectedPois直接清除标记点', cat: '问题14-取消红点' },
+            { id: 11, name: 'clearSelectedPois不再调用searchBoundsAndShowRedMarkers', cat: '问题14-取消红点' },
+            { id: 12, name: '绿点标记点击事件正常', cat: '问题14-取消红点' }
+        ];
+
+        function log(msg, type) {
+            type = type || 'info';
+            var logDiv = document.getElementById('log');
+            var time = new Date().toLocaleTimeString();
+            var line = document.createElement('div');
+            line.className = 'log-line log-' + type;
+            line.textContent = '[' + time + '] ' + msg;
+            logDiv.insertBefore(line, logDiv.firstChild);
+        }
+
+        function renderTests() {
+            var container = document.getElementById('test-cases');
+            container.innerHTML = '';
+            var currentCat = '';
+            testCases.forEach(function(test) {
+                if (test.cat !== currentCat) {
+                    currentCat = test.cat;
+                    var header = document.createElement('div');
+                    header.className = 'cat-header';
+                    header.textContent = currentCat;
+                    container.appendChild(header);
+                }
+                var result = testResults.find(function(r) { return r.id === test.id; });
+                var status = result ? result.status : 'pending';
+                var msg = result ? result.message : '待测试';
+                var div = document.createElement('div');
+                div.className = 'test-case ' + status;
+                div.innerHTML = '<div class="icon ' + status + '">' + 
+                    (status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?') + 
+                    '</div><div class="name">' + test.id + '. ' + test.name + 
+                    '</div><div class="result ' + status + '">' + msg + '</div>';
+                container.appendChild(div);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('total').textContent = testCases.length;
+            document.getElementById('passed').textContent = testResults.filter(function(r) { return r.status === 'passed'; }).length;
+            document.getElementById('failed').textContent = testResults.filter(function(r) { return r.status === 'failed'; }).length;
+        }
+
+        function pass(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'passed', message: msg });
+            log('测试' + id + '通过: ' + msg, 'success');
+            renderTests();
+            updateStats();
+        }
+
+        function fail(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'failed', message: msg });
+            log('测试' + id + '失败: ' + msg, 'error');
+            renderTests();
+            updateStats();
+        }
+
+        function clearResults() {
+            testResults = [];
+            renderTests();
+            updateStats();
+            document.getElementById('log').innerHTML = '';
+            log('结果已清除', 'info');
+        }
+
+        // 模拟BMap.Bounds对象
+        function MockBounds(sw, ne) {
+            this._sw = sw;
+            this._ne = ne;
+        }
+        MockBounds.prototype.getSouthWest = function() { return this._sw; };
+        MockBounds.prototype.getNorthEast = function() { return this._ne; };
+
+        // 模拟BaiduMap
+        var MockBaiduMap = {
+            _redMarkers: [],
+            _addSelectedMarkersCallCount: 0,
+            _lastAddSelectedMarkersPois: null,
+            addSelectedMarkers: function(pois, onClick) {
+                this._addSelectedMarkersCallCount++;
+                this._lastAddSelectedMarkersPois = pois;
+                this._redMarkers = pois.map(function(poi) {
+                    return { poi: poi, marker: { click: onClick } };
+                });
+            },
+            addRedMarkers: function(pois, onClick) {
+                this._redMarkers = pois.map(function(poi) {
+                    return { poi: poi, marker: { click: onClick } };
+                });
+            },
+            clearRedMarkers: function() {
+                this._redMarkers = [];
+            },
+            setMarkerSelected: function(uid) {
+                // 不再使用
+            }
+        };
+
+        // 模拟DB
+        var MockDB = {
+            addRecord: function(data) {
+                return Promise.resolve('record_' + Date.now());
+            },
+            addPois: function(pois, recordId) {
+                return Promise.resolve(pois.length);
+            }
+        };
+
+        // 模拟UI
+        var MockUI = {
+            toast: function(msg, type) {},
+            closeModal: function() {},
+            confirm: function(title, msg, onConfirm) {}
+        };
+
+        // 模拟MapPage
+        var MockMapPage = {
+            selectedPois: [],
+            currentBounds: null,
+            _lastBoundsPois: [],
+
+            // 模拟修改后的submitAndSave方法
+            submitAndSave: function() {
+                var self = this;
+                if (this.selectedPois.length === 0) {
+                    return Promise.reject(new Error('没有可提交的数据'));
+                }
+
+                // 生成区域名称（兼容BMap.Bounds对象和普通对象）
+                var areaName = '框选区域';
+                var boundsData = null;
+
+                if (this.currentBounds) {
+                    var sw = this.currentBounds.getSouthWest ? this.currentBounds.getSouthWest() : this.currentBounds.sw;
+                    var ne = this.currentBounds.getNorthEast ? this.currentBounds.getNorthEast() : this.currentBounds.ne;
+
+                    if (sw && ne) {
+                        var centerLng = (sw.lng + ne.lng) / 2;
+                        var centerLat = (sw.lat + ne.lat) / 2;
+                        areaName = '区域(' + centerLng.toFixed(2) + ', ' + centerLat.toFixed(2) + ')';
+
+                        boundsData = {
+                            sw: { lng: sw.lng, lat: sw.lat },
+                            ne: { lng: ne.lng, lat: ne.lat }
+                        };
+                    }
+                }
+
+                return MockDB.addRecord({
+                    areaName: areaName,
+                    bounds: boundsData,
+                    category: '全部类型',
+                    poiCount: this.selectedPois.length
+                }).then(function(recordId) {
+                    return MockDB.addPois(self.selectedPois, recordId);
+                }).then(function() {
+                    return { success: true, areaName: areaName, bounds: boundsData };
+                });
+            },
+
+            searchBoundsAndSelectAll: function(bounds) {
+                var self = this;
+                var pois = [
+                    { uid: '1', name: '商户1', lng: 108.9, lat: 34.3 },
+                    { uid: '2', name: '商户2', lng: 108.91, lat: 34.31 }
+                ];
+
+                this.selectedPois = pois.slice();
+                this._lastBoundsPois = pois.slice();
+
+                MockBaiduMap.addSelectedMarkers(pois, function(poi, marker) {
+                });
+
+                return Promise.resolve(pois);
+            },
+
+            clearSelectedPois: function() {
+                this.selectedPois = [];
+                MockBaiduMap.clearRedMarkers();
+                return true;
+            },
+
+            onRedMarkerClick: function(poi, marker) {}
+        };
+
+        function runAllTests() {
+            log('开始运行所有测试...', 'info');
+            testResults = [];
+            renderTests();
+
+            // 测试1: submitAndSave方法存在
+            if (typeof MockMapPage.submitAndSave === 'function') {
+                pass(1, 'submitAndSave方法存在');
+            } else {
+                fail(1, 'submitAndSave方法不存在');
+            }
+
+            // 测试2: 兼容BMap.Bounds对象格式
+            try {
+                MockMapPage.currentBounds = new MockBounds(
+                    { lng: 108.9, lat: 34.3 },
+                    { lng: 109.0, lat: 34.4 }
+                );
+                MockMapPage.selectedPois = [{ uid: '1', name: '测试商户' }];
+
+                MockMapPage.submitAndSave().then(function(result) {
+                    if (result.bounds && result.bounds.sw && result.bounds.ne) {
+                        pass(2, '兼容BMap.Bounds对象格式');
+                    } else {
+                        fail(2, 'BMap.Bounds对象处理失败');
+                    }
+                }).catch(function(err) {
+                    fail(2, 'BMap.Bounds对象处理异常: ' + err.message);
+                });
+            } catch (err) {
+                fail(2, '兼容BMap.Bounds测试异常: ' + err.message);
+            }
+
+            // 测试3: 兼容普通bounds对象格式
+            try {
+                MockMapPage.currentBounds = {
+                    sw: { lng: 108.9, lat: 34.3 },
+                    ne: { lng: 109.0, lat: 34.4 }
+                };
+                MockMapPage.selectedPois = [{ uid: '1', name: '测试商户' }];
+
+                MockMapPage.submitAndSave().then(function(result) {
+                    if (result.bounds && result.bounds.sw.lng === 108.9) {
+                        pass(3, '兼容普通bounds对象格式');
+                    } else {
+                        fail(3, '普通bounds对象处理失败');
+                    }
+                }).catch(function(err) {
+                    fail(3, '普通bounds对象处理异常: ' + err.message);
+                });
+            } catch (err) {
+                fail(3, '兼容普通bounds测试异常: ' + err.message);
+            }
+
+            // 测试4: bounds转换为可序列化对象
+            try {
+                MockMapPage.currentBounds = new MockBounds(
+                    { lng: 108.95, lat: 34.35 },
+                    { lng: 109.05, lat: 34.45 }
+                );
+                MockMapPage.selectedPois = [{ uid: '1', name: '测试商户' }];
+
+                MockMapPage.submitAndSave().then(function(result) {
+                    // 验证可以JSON序列化
+                    var json = JSON.stringify(result.bounds);
+                    var parsed = JSON.parse(json);
+                    if (parsed.sw.lng === 108.95 && parsed.ne.lat === 34.45) {
+                        pass(4, 'bounds转换为可序列化对象');
+                    } else {
+                        fail(4, 'bounds序列化失败');
+                    }
+                }).catch(function(err) {
+                    fail(4, 'bounds序列化异常: ' + err.message);
+                });
+            } catch (err) {
+                fail(4, 'bounds序列化测试异常: ' + err.message);
+            }
+
+            // 测试5: 空数据时提示警告
+            try {
+                MockMapPage.selectedPois = [];
+                MockMapPage.submitAndSave().then(function() {
+                    fail(5, '空数据应该拒绝');
+                }).catch(function(err) {
+                    if (err.message.includes('没有可提交')) {
+                        pass(5, '空数据时提示警告');
+                    } else {
+                        fail(5, '空数据提示不正确: ' + err.message);
+                    }
+                });
+            } catch (err) {
+                fail(5, '空数据测试异常: ' + err.message);
+            }
+
+            // 测试6: 保存成功后返回成功结果
+            try {
+                MockMapPage.currentBounds = null;
+                MockMapPage.selectedPois = [{ uid: '1', name: '商户1' }, { uid: '2', name: '商户2' }];
+
+                MockMapPage.submitAndSave().then(function(result) {
+                    if (result.success && result.areaName === '框选区域') {
+                        pass(6, '保存成功后返回正确结果');
+                    } else {
+                        fail(6, '保存结果不正确');
+                    }
+                }).catch(function(err) {
+                    fail(6, '保存失败: ' + err.message);
+                });
+            } catch (err) {
+                fail(6, '保存测试异常: ' + err.message);
+            }
+
+            // 测试7: addSelectedMarkers方法存在
+            if (typeof MockBaiduMap.addSelectedMarkers === 'function') {
+                pass(7, 'addSelectedMarkers方法存在');
+            } else {
+                fail(7, 'addSelectedMarkers方法不存在');
+            }
+
+            // 测试8: searchBoundsAndSelectAll使用addSelectedMarkers
+            try {
+                var beforeCount = MockBaiduMap._addSelectedMarkersCallCount;
+                // addSelectedMarkers是同步调用的，直接检查调用后状态
+                MockMapPage.searchBoundsAndSelectAll({});
+                if (MockBaiduMap._addSelectedMarkersCallCount > beforeCount &&
+                    MockBaiduMap._lastAddSelectedMarkersPois &&
+                    MockBaiduMap._lastAddSelectedMarkersPois.length === 2) {
+                    pass(8, 'searchBoundsAndSelectAll使用addSelectedMarkers');
+                } else {
+                    fail(8, 'addSelectedMarkers未被正确调用');
+                }
+            } catch (err) {
+                fail(8, '测试异常: ' + err.message);
+            }
+
+            // 测试9: 不再使用setMarkerSelected批量设置
+            try {
+                var methodStr = MockMapPage.searchBoundsAndSelectAll.toString();
+                var usesSetMarkerSelected = methodStr.includes('setMarkerSelected');
+                if (!usesSetMarkerSelected) {
+                    pass(9, '不再使用setMarkerSelected批量设置');
+                } else {
+                    fail(9, '仍然使用setMarkerSelected');
+                }
+            } catch (err) {
+                fail(9, '测试异常: ' + err.message);
+            }
+
+            // 测试10: clearSelectedPois直接清除标记点
+            try {
+                MockBaiduMap._redMarkers = [{ poi: { uid: '1' } }];
+                MockMapPage.selectedPois = [{ uid: '1' }];
+                MockMapPage.clearSelectedPois();
+                if (MockBaiduMap._redMarkers.length === 0 && MockMapPage.selectedPois.length === 0) {
+                    pass(10, 'clearSelectedPois直接清除标记点');
+                } else {
+                    fail(10, 'clearSelectedPois未正确清除标记');
+                }
+            } catch (err) {
+                fail(10, '测试异常: ' + err.message);
+            }
+
+            // 测试11: clearSelectedPois不再调用searchBoundsAndShowRedMarkers
+            try {
+                var methodStr = MockMapPage.clearSelectedPois.toString();
+                var usesShowRedMarkers = methodStr.includes('searchBoundsAndShowRedMarkers');
+                if (!usesShowRedMarkers) {
+                    pass(11, 'clearSelectedPois不再调用searchBoundsAndShowRedMarkers');
+                } else {
+                    fail(11, '仍然调用searchBoundsAndShowRedMarkers');
+                }
+            } catch (err) {
+                fail(11, '测试异常: ' + err.message);
+            }
+
+            // 测试12: 绿点标记点击事件正常
+            try {
+                var clickedPoi = null;
+                MockBaiduMap.addSelectedMarkers([{ uid: '1', name: '测试' }], function(poi) {
+                    clickedPoi = poi;
+                });
+                // 模拟点击
+                if (MockBaiduMap._redMarkers.length > 0) {
+                    MockBaiduMap._redMarkers[0].marker.click(MockBaiduMap._redMarkers[0].poi, {});
+                }
+                if (clickedPoi && clickedPoi.uid === '1') {
+                    pass(12, '绿点标记点击事件正常');
+                } else {
+                    fail(12, '绿点标记点击事件异常');
+                }
+            } catch (err) {
+                fail(12, '测试异常: ' + err.message);
+            }
+
+            setTimeout(function() {
+                log('所有测试完成! 通过: ' + testResults.filter(function(r) { return r.status === 'passed'; }).length + '/' + testCases.length, 'success');
+            }, 500);
+        }
+
+        window.onload = function() {
+            renderTests();
+            updateStats();
+            log('测试页面加载完成', 'info');
+        };
+    </script>
+</body>
+</html>

@@ -392,24 +392,38 @@ const MapPage = {
         }
         
         try {
-            // 生成区域名称
+            // 生成区域名称（兼容BMap.Bounds对象和普通对象）
             let areaName = '框选区域';
+            let boundsData = null;
+            
             if (this.currentBounds) {
-                const centerLng = (this.currentBounds.sw.lng + this.currentBounds.ne.lng) / 2;
-                const centerLat = (this.currentBounds.sw.lat + this.currentBounds.ne.lat) / 2;
-                areaName = `区域(${centerLng.toFixed(2)}, ${centerLat.toFixed(2)})`;
+                // 兼容BMap.Bounds对象
+                const sw = this.currentBounds.getSouthWest ? this.currentBounds.getSouthWest() : this.currentBounds.sw;
+                const ne = this.currentBounds.getNorthEast ? this.currentBounds.getNorthEast() : this.currentBounds.ne;
+                
+                if (sw && ne) {
+                    const centerLng = (sw.lng + ne.lng) / 2;
+                    const centerLat = (sw.lat + ne.lat) / 2;
+                    areaName = `区域(${centerLng.toFixed(2)}, ${centerLat.toFixed(2)})`;
+                    
+                    // 转换为可序列化的普通对象
+                    boundsData = {
+                        sw: { lng: sw.lng, lat: sw.lat },
+                        ne: { lng: ne.lng, lat: ne.lat }
+                    };
+                }
             }
             
             const recordId = await DB.addRecord({
                 areaName: areaName,
-                bounds: this.currentBounds,
+                bounds: boundsData,
                 category: '全部类型',
                 poiCount: this.selectedPois.length
             });
             
             await DB.addPois(this.selectedPois, recordId);
             
-            UI.toast(`提交成功！已保存 ${this.selectedPois.length} 家店铺信息`, 'success');
+            UI.toast(`提交成功！已保存 ${this.selectedPois.length} 家店铺信息到数据管理`, 'success');
             UI.closeModal();
             
         } catch (e) {
@@ -483,11 +497,9 @@ const MapPage = {
                 this.selectedPois = [];
                 this.updateSelectedCount();
                 
-                // 重新加载红点（恢复未选中状态）
-                if (this.currentBounds) {
-                    // 框选区域的情况
-                    this.searchBoundsAndShowRedMarkers(this.currentBounds);
-                }
+                // 清除所有标记点（已取消红点功能）
+                BaiduMap.clearRedMarkers();
+                this.updateStatusCount(0);
                 
                 UI.toast('已清空选择', 'success');
             }
@@ -580,14 +592,9 @@ const MapPage = {
             this.selectedPois = [...pois];
             this._lastBoundsPois = [...pois];
             
-            // 在地图上显示红点并全部标记为已选
-            BaiduMap.addRedMarkers(pois, (poi, marker) => {
+            // 直接在地图上显示绿色标记点（已选中状态）
+            BaiduMap.addSelectedMarkers(pois, (poi, marker) => {
                 this.onRedMarkerClick(poi, marker);
-            });
-            
-            // 全部标记为已选中（绿色）
-            pois.forEach(poi => {
-                BaiduMap.setMarkerSelected(poi.uid);
             });
             
             this.updateSelectedCount();

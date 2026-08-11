@@ -252,25 +252,67 @@ const AMapWrapper = {
                 return;
             }
 
+            // 扩展关键词列表，覆盖更多商户类型，特别是建材市场相关
             const keywords = [
-                '购物', '商铺', '店铺', '商场', '超市', '便利店', '综合市场',
+                // 综合购物类
+                '购物', '商铺', '店铺', '商场', '超市', '便利店', '综合市场', '批发市场',
+                // 建材家装类
                 '建材', '建材市场', '建材店', '五金机电', '五金店', '电器批发',
                 '瓷砖批发', '装修装潢', '吊顶材料', '家用电器', '水暖器材',
-                '灯具市场', '玻璃', '家具', '家居', '门窗', '地板', '涂料',
-                '服装', '鞋包', '美妆', '珠宝', '眼镜', '文具', '书店',
-                '花店', '礼品', '烟酒', '药品', '保健品', '母婴', '宠物',
-                '餐饮', '美食', '酒店', '宾馆', '民宿', '咖啡', '茶馆',
+                '灯具市场', '玻璃', '家具', '家居', '门窗', '地板', '涂料', '油漆',
+                '防水材料', '保温材料', '石材', '板材', '木材', '型材', '美缝',
+                '筛网', '胶带',
+                // 五金机电类
+                '阀门', '水泵', '电机', '空压机', '减速机', '轴承', '密封件', '油封',
+                '紧固件', '螺丝', '螺栓', '法兰', '弯头', '三通', '接头', '管件', '管业',
+                '电动工具', '手动工具', '气动工具', '测量工具', '切割工具', '磨料磨具',
+                '焊接材料', '焊条', '焊机', '钣金', '冲压', '模具', '机床', '车床', '铣床',
+                '自动化设备', '机器人', '工业控制', 'PLC', '变频器', '传感器', '仪器仪表',
+                '液压气动', '气缸', '液压泵', '链条', '齿轮', '皮带', '弹簧', '导轨',
+                // 电料照明类
+                '电线电缆', '电工电料', '开关插座', '配电箱', '变压器', '发电机',
+                '照明', '灯具', 'LED', '光源', '灯泡', '灯管', '广告', '标识', '标牌',
+                '灯箱', '发光字', '显示屏', '监控', '安防', '门禁', '报警', '对讲',
+                // 水暖暖通类
+                '地暖', '散热器', '壁挂炉', '热水器', '太阳能', '暖通', '中央空调',
+                '新风系统', '净水器', '通风设备', '消防器材', '消防', '安全防护', '劳保',
+                '交通设施', '停车场设备',
+                // 管材管件类
+                '管材', '钢管', '塑料管', '橡胶管', '金属软管', '波纹管', '镀锌管',
+                '不锈钢管', '铜管', '铝塑管', 'PPR管', 'PVC管', 'PE管',
+                // 钢材金属类
+                '钢材', '铝材', '不锈钢', '铜材', '铁艺', '铝合金', '塑钢', '金属材料',
+                // 化工原料类
+                '化工', '化学试剂', '油墨', '颜料', '染料', '塑料', '橡胶', '树脂', '纤维',
+                // 纺织服装类
+                '服装', '鞋包', '纺织', '面料', '辅料', '家纺', '床上用品', '窗帘', '地毯',
+                '皮革', '箱包', '皮具', '鞋帽',
+                // 日用百货类
+                '美妆', '珠宝', '眼镜', '文具', '书店', '花店', '礼品', '烟酒', '药品',
+                '保健品', '母婴', '宠物', '纸品', '包装', '印刷', '清洁用品', '酒店用品',
+                '厨房用品', '餐具', '厨具', '卫浴洁具', '橱柜', '楼梯',
+                // 餐饮住宿类
+                '餐饮', '美食', '酒店', '宾馆', '民宿', '咖啡', '茶馆', '茶业',
+                // 生活服务类
                 '生活服务', '美容', '美发', '健身', '娱乐', 'KTV', '电影院',
                 '洗浴', '按摩', '洗衣', '维修', '快递', '物流', '照相馆',
+                // 金融汽车类
                 '银行', '金融', '汽车', '汽修', '加油站', '停车场', '4S店',
+                '汽车配件', '轮胎', '电瓶', '机油', '汽车用品', '汽车美容',
+                // 教育医疗类
                 '教育', '学校', '培训', '幼儿园', '医院', '诊所', '药店',
-                '公司', '企业', '工厂', '仓库', '产业园', '写字楼', '商务楼'
+                // 公司企业类
+                '公司', '企业', '工厂', '仓库', '产业园', '写字楼', '商务楼',
+                '科技公司', '电气', '机电设备', '工程机械', '建筑机械', '物流设备',
+                '仓储设备', '包装设备', '环保设备', '节能设备', '新能源', '电池', '充电桩',
+                '财务公司', '财务管理', '贸易公司', '进出口', '批发零售', '经销代理'
             ];
 
             const allPois = [];
             let completed = 0;
             const total = keywords.length;
             const self = this;
+            const maxPages = 3; // 每个关键词最多搜索3页
 
             // 转换边界格式
             const searchBounds = new AMap.Bounds(
@@ -280,7 +322,7 @@ const AMapWrapper = {
 
             keywords.forEach((keyword, index) => {
                 setTimeout(() => {
-                    self._searchKeywordInBounds(keyword, searchBounds, bounds, (pois) => {
+                    self._searchKeywordInBounds(keyword, searchBounds, bounds, maxPages, (pois) => {
                         pois.forEach(p => {
                             // 检查是否在边界内
                             if (self.isPointInBounds({ lng: p.lng, lat: p.lat }, bounds)) {
@@ -290,7 +332,7 @@ const AMapWrapper = {
                         completed++;
 
                         if (onProgress) {
-                            onProgress(completed, total, allPois.length);
+                            onProgress(completed, total, self.deduplicatePois(allPois).length);
                         }
 
                         if (completed >= total) {
@@ -304,43 +346,69 @@ const AMapWrapper = {
     },
 
     /**
-     * 搜索单个关键词
+     * 搜索单个关键词在指定区域内的POI（支持多页搜索）
+     * @param {string} keyword - 关键词
+     * @param {AMap.Bounds} searchBounds - 高德地图边界对象
+     * @param {object} bounds - 边界范围对象
+     * @param {number} maxPages - 最大搜索页数
+     * @param {Function} callback - 完成回调 (pois)
      */
-    _searchKeywordInBounds(keyword, searchBounds, bounds, callback) {
-        try {
-            const placeSearch = new AMap.PlaceSearch({
-                pageSize: 20,
-                pageIndex: 1,
-                extensions: 'all'
-            });
+    _searchKeywordInBounds(keyword, searchBounds, bounds, maxPages, callback) {
+        const self = this;
+        const allPois = [];
+        let currentPage = 1;
+        const pageSize = 20;
 
-            placeSearch.searchInBounds(keyword, searchBounds, (status, result) => {
-                const pois = [];
-                if (status === 'complete' && result.poiList && result.poiList.pois) {
-                    result.poiList.pois.forEach(item => {
-                        // 简化类别：高德type格式为"餐饮服务;中餐厅;中餐厅"，只取第一个分类
-                        let category = item.type || '';
-                        if (category && category.includes(';')) {
-                            category = category.split(';')[0];
-                        }
-                        pois.push({
-                            uid: item.id || item.poiId,
-                            name: item.name,
-                            address: item.address || '',
-                            phone: item.tel || '',
-                            category: category,
-                            lat: item.location.lat,
-                            lng: item.location.lng,
-                            raw: item
+        function searchPage(page) {
+            try {
+                const placeSearch = new AMap.PlaceSearch({
+                    pageSize: pageSize,
+                    pageIndex: page,
+                    extensions: 'all'
+                });
+
+                placeSearch.searchInBounds(keyword, searchBounds, (status, result) => {
+                    if (status === 'complete' && result.poiList && result.poiList.pois) {
+                        result.poiList.pois.forEach(item => {
+                            // 简化类别：高德type格式为"餐饮服务;中餐厅;中餐厅"，只取第一个分类
+                            let category = item.type || '';
+                            if (category && category.includes(';')) {
+                                category = category.split(';')[0];
+                            }
+                            allPois.push({
+                                uid: item.id || item.poiId,
+                                name: item.name,
+                                address: item.address || '',
+                                phone: item.tel || '',
+                                category: category,
+                                lat: item.location.lat,
+                                lng: item.location.lng,
+                                raw: item
+                            });
                         });
-                    });
-                }
-                callback(pois);
-            });
-        } catch (e) {
-            console.error(`[AMapWrapper] 搜索关键词"${keyword}"失败:`, e);
-            callback([]);
+
+                        // 检查是否还有下一页：当前页结果数量等于pageSize，且未达到最大页数
+                        const hasMore = result.poiList.pois.length >= pageSize && page < maxPages;
+                        if (hasMore) {
+                            currentPage++;
+                            setTimeout(() => {
+                                searchPage(currentPage);
+                            }, 200);
+                        } else {
+                            callback(allPois);
+                        }
+                    } else {
+                        // 搜索失败或无结果，返回已收集的结果
+                        callback(allPois);
+                    }
+                });
+            } catch (e) {
+                console.error(`[AMapWrapper] 搜索关键词"${keyword}"第${page}页失败:`, e);
+                callback(allPois);
+            }
         }
+
+        searchPage(1);
     },
 
     /**

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段28测试 - 高德地图POI搜索覆盖率改善</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #86868b; margin-bottom: 20px; font-size: 14px; }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .section h2 { font-size: 18px; margin-bottom: 12px; }
+        button {
+            padding: 8px 16px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .test-case {
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            background: #f5f5f7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-case.passed { background: #d1f7d1; }
+        .test-case.failed { background: #ffe5e5; }
+        .icon {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        .icon.passed { background: #34c759; }
+        .icon.failed { background: #ff3b30; }
+        .icon.pending { background: #86868b; }
+        .name { flex: 1; font-size: 13px; }
+        .result { font-size: 12px; font-weight: 500; }
+        .result.passed { color: #34c759; }
+        .result.failed { color: #ff3b30; }
+        .stats { display: flex; gap: 20px; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 28px; font-weight: bold; }
+        .stat-value.passed { color: #34c759; }
+        .stat-value.failed { color: #ff3b30; }
+        .stat-value.total { color: #0071e3; }
+        .stat-label { font-size: 12px; color: #86868b; }
+        .log {
+            background: #1d1d1f;
+            color: #f5f5f7;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 11px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-line { padding: 2px 0; }
+        .log-info { color: #5ac8fa; }
+        .log-success { color: #34c759; }
+        .log-error { color: #ff3b30; }
+        .cat-header {
+            font-weight: 600;
+            color: #86868b;
+            margin: 12px 0 6px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>阶段28测试 - 高德地图POI搜索覆盖率改善</h1>
+        <p class="subtitle">问题21：高德地图模式下，框选面积内有30%的商户都没有被标记</p>
+
+        <div class="section">
+            <h2>测试说明</h2>
+            <p style="color: #86868b; font-size: 13px; margin-bottom: 12px;">
+                验证高德地图POI搜索覆盖率改善：多页搜索支持、关键词扩展
+            </p>
+            <button onclick="runAllTests()">运行所有测试</button>
+            <button onclick="clearResults()">清除结果</button>
+        </div>
+
+        <div class="section">
+            <h2>测试用例</h2>
+            <div id="test-cases"></div>
+        </div>
+
+        <div class="section">
+            <h2>测试结果</h2>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value total" id="total">0</div>
+                    <div class="stat-label">总数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value passed" id="passed">0</div>
+                    <div class="stat-label">通过</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value failed" id="failed">0</div>
+                    <div class="stat-label">失败</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>测试日志</h2>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        var testResults = [];
+
+        var testCases = [
+            // 关键词数量
+            { id: 1, name: '关键词数量大于原来的81个', cat: '关键词数量' },
+            { id: 2, name: '关键词数量不少于150个', cat: '关键词数量' },
+            // 多页搜索支持
+            { id: 3, name: '_searchKeywordInBounds支持maxPages参数', cat: '多页搜索支持' },
+            { id: 4, name: 'searchAllPOI中设置maxPages为3', cat: '多页搜索支持' },
+            { id: 5, name: '多页搜索使用递归调用searchPage', cat: '多页搜索支持' },
+            { id: 6, name: '下一页搜索延迟200ms', cat: '多页搜索支持' },
+            { id: 7, name: '判断是否有下一页的逻辑正确', cat: '多页搜索支持' },
+            // 关键词覆盖（建材市场类）
+            { id: 8, name: '包含"阀门"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 9, name: '包含"消防"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 10, name: '包含"地暖"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 11, name: '包含"劳保"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 12, name: '包含"密封件"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 13, name: '包含"空压机"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 14, name: '包含"美缝"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 15, name: '包含"管件"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 16, name: '包含"防水材料"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 17, name: '包含"保温材料"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 18, name: '包含"电线电缆"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 19, name: '包含"电动工具"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 20, name: '包含"轴承"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 21, name: '包含"水泵"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 22, name: '包含"钢材"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 23, name: '包含"不锈钢"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 24, name: '包含"照明"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 25, name: '包含"广告"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 26, name: '包含"通风设备"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 27, name: '包含"茶业"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 28, name: '包含"筛网"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 29, name: '包含"胶带"关键词', cat: '关键词覆盖-建材市场' },
+            { id: 30, name: '包含"涂料"关键词', cat: '关键词覆盖-建材市场' },
+            // 进度回调优化
+            { id: 31, name: '进度回调使用去重后的数量', cat: '进度回调优化' },
+            // 方法存在性
+            { id: 32, name: 'searchAllPOI方法存在', cat: '方法存在性' },
+            { id: 33, name: '_searchKeywordInBounds方法存在', cat: '方法存在性' },
+            { id: 34, name: 'deduplicatePois方法存在', cat: '方法存在性' },
+            { id: 35, name: 'isPointInBounds方法存在', cat: '方法存在性' }
+        ];
+
+        function log(msg, type) {
+            type = type || 'info';
+            var logDiv = document.getElementById('log');
+            var time = new Date().toLocaleTimeString();
+            var line = document.createElement('div');
+            line.className = 'log-line log-' + type;
+            line.textContent = '[' + time + '] ' + msg;
+            logDiv.insertBefore(line, logDiv.firstChild);
+        }
+
+        function renderTests() {
+            var container = document.getElementById('test-cases');
+            container.innerHTML = '';
+            var currentCat = '';
+            testCases.forEach(function(test) {
+                if (test.cat !== currentCat) {
+                    currentCat = test.cat;
+                    var header = document.createElement('div');
+                    header.className = 'cat-header';
+                    header.textContent = currentCat;
+                    container.appendChild(header);
+                }
+                var result = testResults.find(function(r) { return r.id === test.id; });
+                var status = result ? result.status : 'pending';
+                var msg = result ? result.message : '待测试';
+                var div = document.createElement('div');
+                div.className = 'test-case ' + status;
+                div.innerHTML = '<div class="icon ' + status + '">' +
+                    (status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?') +
+                    '</div><div class="name">' + test.id + '. ' + test.name +
+                    '</div><div class="result ' + status + '">' + msg + '</div>';
+                container.appendChild(div);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('total').textContent = testCases.length;
+            document.getElementById('passed').textContent = testResults.filter(function(r) { return r.status === 'passed'; }).length;
+            document.getElementById('failed').textContent = testResults.filter(function(r) { return r.status === 'failed'; }).length;
+        }
+
+        function pass(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'passed', message: msg });
+            log('测试' + id + '通过: ' + msg, 'success');
+            renderTests();
+            updateStats();
+        }
+
+        function fail(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'failed', message: msg });
+            log('测试' + id + '失败: ' + msg, 'error');
+            renderTests();
+            updateStats();
+        }
+
+        function clearResults() {
+            testResults = [];
+            renderTests();
+            updateStats();
+            document.getElementById('log').innerHTML = '';
+            log('结果已清除', 'info');
+        }
+
+        // 从searchAllPOI方法中提取关键词列表
+        function extractKeywords() {
+            var searchStr = AMapWrapper.searchAllPOI.toString();
+            var keywordsMatch = searchStr.match(/const keywords = \[([\s\S]*?)\];/);
+            if (!keywordsMatch) return [];
+            var keywordsStr = keywordsMatch[1];
+            var keywords = [];
+            var regex = /'([^']+)'/g;
+            var match;
+            while ((match = regex.exec(keywordsStr)) !== null) {
+                keywords.push(match[1]);
+            }
+            return keywords;
+        }
+
+        function runAllTests() {
+            log('开始运行所有测试...', 'info');
+            testResults = [];
+            renderTests();
+
+            var keywords = extractKeywords();
+            log('提取到关键词数量: ' + keywords.length, 'info');
+
+            // 测试1: 关键词数量大于原来的81个
+            if (keywords.length > 81) {
+                pass(1, '关键词数量: ' + keywords.length + ' > 81');
+            } else {
+                fail(1, '关键词数量: ' + keywords.length + ' <= 81');
+            }
+
+            // 测试2: 关键词数量不少于150个
+            if (keywords.length >= 150) {
+                pass(2, '关键词数量: ' + keywords.length + ' >= 150');
+            } else {
+                fail(2, '关键词数量: ' + keywords.length + ' < 150');
+            }
+
+            // 测试3: _searchKeywordInBounds支持maxPages参数
+            try {
+                var searchStr = AMapWrapper._searchKeywordInBounds.toString();
+                if (searchStr.includes('maxPages')) {
+                    pass(3, '_searchKeywordInBounds支持maxPages参数');
+                } else {
+                    fail(3, '_searchKeywordInBounds缺少maxPages参数');
+                }
+            } catch (err) {
+                fail(3, '测试异常: ' + err.message);
+            }
+
+            // 测试4: searchAllPOI中设置maxPages为3
+            try {
+                var searchStr = AMapWrapper.searchAllPOI.toString();
+                if (searchStr.includes('maxPages = 3') || searchStr.includes('maxPages=3')) {
+                    pass(4, 'searchAllPOI中设置maxPages为3');
+                } else {
+                    fail(4, 'searchAllPOI中未设置maxPages为3');
+                }
+            } catch (err) {
+                fail(4, '测试异常: ' + err.message);
+            }
+
+            // 测试5: 多页搜索使用递归调用searchPage
+            try {
+                var searchStr = AMapWrapper._searchKeywordInBounds.toString();
+                if (searchStr.includes('searchPage') && searchStr.includes('searchPage(currentPage)')) {
+                    pass(5, '多页搜索使用递归调用searchPage');
+                } else {
+                    fail(5, '多页搜索未使用递归调用searchPage');
+                }
+            } catch (err) {
+                fail(5, '测试异常: ' + err.message);
+            }
+
+            // 测试6: 下一页搜索延迟200ms
+            try {
+                var searchStr = AMapWrapper._searchKeywordInBounds.toString();
+                if (searchStr.includes('setTimeout') && searchStr.includes('200')) {
+                    pass(6, '下一页搜索延迟200ms');
+                } else {
+                    fail(6, '下一页搜索未设置200ms延迟');
+                }
+            } catch (err) {
+                fail(6, '测试异常: ' + err.message);
+            }
+
+            // 测试7: 判断是否有下一页的逻辑正确
+            try {
+                var searchStr = AMapWrapper._searchKeywordInBounds.toString();
+                if (searchStr.includes('page < maxPages') && searchStr.includes('>= pageSize')) {
+                    pass(7, '判断是否有下一页的逻辑正确');
+                } else {
+                    fail(7, '判断是否有下一页的逻辑不正确');
+                }
+            } catch (err) {
+                fail(7, '测试异常: ' + err.message);
+            }
+
+            // 测试8-30: 关键词覆盖验证
+            var keywordTests = [
+                { id: 8, keyword: '阀门' },
+                { id: 9, keyword: '消防' },
+                { id: 10, keyword: '地暖' },
+                { id: 11, keyword: '劳保' },
+                { id: 12, keyword: '密封件' },
+                { id: 13, keyword: '空压机' },
+                { id: 14, keyword: '美缝' },
+                { id: 15, keyword: '管件' },
+                { id: 16, keyword: '防水材料' },
+                { id: 17, keyword: '保温材料' },
+                { id: 18, keyword: '电线电缆' },
+                { id: 19, keyword: '电动工具' },
+                { id: 20, keyword: '轴承' },
+                { id: 21, keyword: '水泵' },
+                { id: 22, keyword: '钢材' },
+                { id: 23, keyword: '不锈钢' },
+                { id: 24, keyword: '照明' },
+                { id: 25, keyword: '广告' },
+                { id: 26, keyword: '通风设备' },
+                { id: 27, keyword: '茶业' },
+                { id: 28, keyword: '筛网' },
+                { id: 29, keyword: '胶带' },
+                { id: 30, keyword: '涂料' }
+            ];
+
+            keywordTests.forEach(function(test) {
+                if (keywords.includes(test.keyword)) {
+                    pass(test.id, '包含"' + test.keyword + '"关键词');
+                } else {
+                    fail(test.id, '缺少"' + test.keyword + '"关键词');
+                }
+            });
+
+            // 测试31: 进度回调使用去重后的数量
+            try {
+                var searchStr = AMapWrapper.searchAllPOI.toString();
+                if (searchStr.includes('deduplicatePois(allPois).length')) {
+                    pass(31, '进度回调使用去重后的数量');
+                } else {
+                    fail(31, '进度回调未使用去重后的数量');
+                }
+            } catch (err) {
+                fail(31, '测试异常: ' + err.message);
+            }
+
+            // 测试32: searchAllPOI方法存在
+            if (typeof AMapWrapper.searchAllPOI === 'function') {
+                pass(32, 'searchAllPOI方法存在');
+            } else {
+                fail(32, 'searchAllPOI方法不存在');
+            }
+
+            // 测试33: _searchKeywordInBounds方法存在
+            if (typeof AMapWrapper._searchKeywordInBounds === 'function') {
+                pass(33, '_searchKeywordInBounds方法存在');
+            } else {
+                fail(33, '_searchKeywordInBounds方法不存在');
+            }
+
+            // 测试34: deduplicatePois方法存在
+            if (typeof AMapWrapper.deduplicatePois === 'function') {
+                pass(34, 'deduplicatePois方法存在');
+            } else {
+                fail(34, 'deduplicatePois方法不存在');
+            }
+
+            // 测试35: isPointInBounds方法存在
+            if (typeof AMapWrapper.isPointInBounds === 'function') {
+                pass(35, 'isPointInBounds方法存在');
+            } else {
+                fail(35, 'isPointInBounds方法不存在');
+            }
+
+            setTimeout(function() {
+                log('所有测试完成! 通过: ' + testResults.filter(function(r) { return r.status === 'passed'; }).length + '/' + testCases.length, 'success');
+            }, 500);
+        }
+
+        window.onload = function() {
+            renderTests();
+            updateStats();
+            log('测试页面加载完成', 'info');
+        };
+    </script>
+
+    <!-- 引入项目文件 -->
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/amap.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/pages/settings.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+</body>
+</html>

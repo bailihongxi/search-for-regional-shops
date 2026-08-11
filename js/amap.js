@@ -172,6 +172,7 @@ const AMapWrapper = {
      * 清除所有标记点
      */
     clearMarkers() {
+        if (!this.map) return;
         if (this._markers.length > 0) {
             this.map.remove(this._markers);
             this._markers = [];
@@ -179,6 +180,16 @@ const AMapWrapper = {
         if (this._selectedMarkers.length > 0) {
             this.map.remove(this._selectedMarkers);
             this._selectedMarkers = [];
+        }
+    },
+
+    /**
+     * 重新计算地图大小（容器display切换后调用）
+     */
+    resize() {
+        if (this.map) {
+            this.map.resize();
+            console.log('[AMapWrapper] 地图resize完成');
         }
     },
 

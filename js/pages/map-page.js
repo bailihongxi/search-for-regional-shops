@@ -126,6 +126,10 @@ const MapPage = {
             document.getElementById('map-switch-baidu').style.background = 'transparent';
             document.getElementById('map-switch-baidu').style.color = '#86868b';
             this.currentMapType = 'amap';
+            // 重新计算地图大小（容器从隐藏变为显示后需要resize）
+            setTimeout(() => {
+                AMapWrapper.resize();
+            }, 100);
             // 更新画框按钮可用性
             this.updateDrawButtonAvailability();
             UI.toast('已切换到高德地图', 'info');
@@ -771,6 +775,11 @@ const MapPage = {
             AMapWrapper.addSelectedMarkers(pois, (poi, marker) => {
                 this.onRedMarkerClick(poi, marker);
             });
+
+            // 添加标记点后重新计算地图大小，防止地图变空白
+            setTimeout(() => {
+                AMapWrapper.resize();
+            }, 100);
 
             this.updateSelectedCount();
 

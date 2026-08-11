@@ -393,10 +393,11 @@ const MapPage = {
         });
         
         // 生成表格HTML
+        const mapTypeText = this.currentMapType === 'baidu' ? '百度地图' : '高德地图';
         let tableHtml = `
             <div style="margin-bottom: 16px; padding: 12px; background: #f5f5f7; border-radius: 8px;">
-                <div style="font-size: 14px; font-weight: 600; color: #1d1d1f; margin-bottom: 8px;">📊 数据汇总</div>
-                <div style="font-size: 13px; color: #424245; margin-bottom: 8px;">共找到 <strong style="color: #0071e3;">${this.selectedPois.length}</strong> 家店铺</div>
+                <div style="font-size: 14px; font-weight: 600; color: #1d1d1f; margin-bottom: 8px;">📊 数据汇总（${mapTypeText}）</div>
+                <div style="font-size: 13px; color: #424245; margin-bottom: 8px;">共找到 <strong style="color: #0071e3;">${this.selectedPois.length}</strong> 家店铺，覆盖 <strong style="color: #0071e3;">${Object.keys(categoryStats).length}</strong> 种类型</div>
                 <div>${statsHtml}</div>
             </div>
             <div style="max-height: 400px; overflow-y: auto; border: 1px solid #e5e5e7; border-radius: 8px;">

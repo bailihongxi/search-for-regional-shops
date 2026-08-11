@@ -197,15 +197,15 @@
 
         <div class="summary-cards">
             <div class="card">
-                <div class="card-value blue">23</div>
+                <div class="card-value blue">24</div>
                 <div class="card-label">测试阶段总数</div>
             </div>
             <div class="card">
-                <div class="card-value green">5</div>
+                <div class="card-value green">6</div>
                 <div class="card-label">本次新增测试</div>
             </div>
             <div class="card">
-                <div class="card-value orange">72</div>
+                <div class="card-value orange">90</div>
                 <div class="card-label">本次新增用例</div>
             </div>
             <div class="card">
@@ -215,8 +215,8 @@
         </div>
 
         <div class="section latest-section">
-            <h2>本次新增测试（问题11-15）</h2>
-            <div class="latest-tests" style="grid-template-columns: repeat(4, 1fr);">
+            <h2>本次新增测试（问题11-17）</h2>
+            <div class="latest-tests" style="grid-template-columns: repeat(3, 1fr);">
                 <div class="latest-card">
                     <h3>阶段19 - 取消周边搜索</h3>
                     <p>问题11：移除搜索地点后自动搜索周边1km POI</p>
@@ -292,6 +292,44 @@
                         </div>
                     </div>
                     <a href="test-stage22-amap-integration.html" class="latest-link">查看详情 →</a>
+                </div>
+                <div class="latest-card">
+                    <h3>阶段23 - 高德框选功能</h3>
+                    <p>问题16：使用高德官方AMap.MouseTool框选工具</p>
+                    <div class="latest-stats">
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">15</div>
+                            <div class="latest-stat-label">用例</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">15</div>
+                            <div class="latest-stat-label">通过</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">0</div>
+                            <div class="latest-stat-label">失败</div>
+                        </div>
+                    </div>
+                    <a href="test-stage23-amap-drawing.html" class="latest-link">查看详情 →</a>
+                </div>
+                <div class="latest-card">
+                    <h3>阶段24 - 商户标识与汇总</h3>
+                    <p>问题17：框选范围标识所有商户，数据汇总到显示页面</p>
+                    <div class="latest-stats">
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">18</div>
+                            <div class="latest-stat-label">用例</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">18</div>
+                            <div class="latest-stat-label">通过</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">0</div>
+                            <div class="latest-stat-label">失败</div>
+                        </div>
+                    </div>
+                    <a href="test-stage24-amap-poi-summary.html" class="latest-link">查看详情 →</a>
                 </div>
             </div>
         </div>
@@ -483,16 +521,25 @@
                     </div>
                     <div class="test-arrow">→</div>
                 </a>
+                <a href="test-stage24-amap-poi-summary.html" class="test-item">
+                    <div class="test-number new">24</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段24 - 高德商户标识与数据汇总<span class="new-badge">NEW</span></div>
+                        <div class="test-desc">框选范围标识所有商户，数据汇总到显示页面</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
             </div>
         </div>
 
         <div class="section">
             <h2>Git提交记录</h2>
             <div style="background: #f5f5f7; border-radius: 8px; padding: 16px; font-family: monospace; font-size: 13px;">
-                <div style="margin-bottom: 8px; color: #34c759;">✓ 待提交 - feat: 添加高德地图支持，实现双地图切换（问题15）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 待提交 - feat: 高德地图商户标识与数据汇总（问题17）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 3b937f4 - feat: 完善高德地图框选功能，使用官方AMap.MouseTool工具（问题16）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ bff475e - feat: 添加高德地图支持，实现双地图切换（问题15）</div>
                 <div style="margin-bottom: 8px; color: #34c759;">✓ 488bc0c - feat: 修复提交保存bug并取消红点功能（问题13、14）</div>
                 <div style="margin-bottom: 8px; color: #34c759;">✓ 06889e1 - feat: 加强画框POI识别功能，使用多关键词并行搜索（问题12）</div>
-                <div style="margin-bottom: 8px; color: #34c759;">✓ 42dec6f - feat: 取消搜索1km范围内商户功能（问题11）</div>
                 <div style="color: #86868b;">... 更多历史提交</div>
             </div>
         </div>

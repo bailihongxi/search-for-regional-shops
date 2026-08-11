@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段24测试 - 高德地图商户标识与数据汇总</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #86868b; margin-bottom: 20px; font-size: 14px; }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .section h2 { font-size: 18px; margin-bottom: 12px; }
+        button {
+            padding: 8px 16px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .test-case {
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            background: #f5f5f7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-case.passed { background: #d1f7d1; }
+        .test-case.failed { background: #ffe5e5; }
+        .icon {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        .icon.passed { background: #34c759; }
+        .icon.failed { background: #ff3b30; }
+        .icon.pending { background: #86868b; }
+        .name { flex: 1; font-size: 13px; }
+        .result { font-size: 12px; font-weight: 500; }
+        .result.passed { color: #34c759; }
+        .result.failed { color: #ff3b30; }
+        .stats { display: flex; gap: 20px; }
+        .stat { text-align: center; }
+        .stat-value { font-size: 28px; font-weight: bold; }
+        .stat-value.passed { color: #34c759; }
+        .stat-value.failed { color: #ff3b30; }
+        .stat-value.total { color: #0071e3; }
+        .stat-label { font-size: 12px; color: #86868b; }
+        .log {
+            background: #1d1d1f;
+            color: #f5f5f7;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 11px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-line { padding: 2px 0; }
+        .log-info { color: #5ac8fa; }
+        .log-success { color: #34c759; }
+        .log-error { color: #ff3b30; }
+        .cat-header {
+            font-weight: 600;
+            color: #86868b;
+            margin: 12px 0 6px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>阶段24测试 - 高德地图商户标识与数据汇总</h1>
+        <p class="subtitle">问题17：框选范围将所有类型商户标识出来，店铺信息汇总到显示数据页面</p>
+
+        <div class="section">
+            <h2>测试说明</h2>
+            <p style="color: #86868b; font-size: 13px; margin-bottom: 12px;">
+                验证高德地图多关键词搜索、绿点标记、显示数据汇总功能
+            </p>
+            <button onclick="runAllTests()">运行所有测试</button>
+            <button onclick="clearResults()">清除结果</button>
+        </div>
+
+        <div class="section">
+            <h2>测试用例</h2>
+            <div id="test-cases"></div>
+        </div>
+
+        <div class="section">
+            <h2>测试结果</h2>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value total" id="total">0</div>
+                    <div class="stat-label">总数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value passed" id="passed">0</div>
+                    <div class="stat-label">通过</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value failed" id="failed">0</div>
+                    <div class="stat-label">失败</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>测试日志</h2>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        var testResults = [];
+
+        var testCases = [
+            // 多关键词搜索
+            { id: 1, name: 'searchAllPOI方法存在', cat: '多关键词搜索' },
+            { id: 2, name: '关键词列表包含81个关键词', cat: '多关键词搜索' },
+            { id: 3, name: '覆盖购物类关键词', cat: '多关键词搜索' },
+            { id: 4, name: '覆盖餐饮类关键词', cat: '多关键词搜索' },
+            { id: 5, name: '覆盖生活服务类关键词', cat: '多关键词搜索' },
+            { id: 6, name: 'POI去重方法存在', cat: '多关键词搜索' },
+            // POI数据格式
+            { id: 7, name: 'POI包含name字段', cat: 'POI数据格式' },
+            { id: 8, name: 'POI包含address字段', cat: 'POI数据格式' },
+            { id: 9, name: 'POI包含phone字段', cat: 'POI数据格式' },
+            { id: 10, name: 'POI包含category字段', cat: 'POI数据格式' },
+            { id: 11, name: '高德category字段简化处理', cat: 'POI数据格式' },
+            // 绿点标记
+            { id: 12, name: 'addSelectedMarkers方法存在', cat: '绿点标记' },
+            { id: 13, name: '使用绿色标记图标', cat: '绿点标记' },
+            // 数据汇总
+            { id: 14, name: 'showSelectedPois方法存在', cat: '数据汇总' },
+            { id: 15, name: '数据汇总包含店铺总数', cat: '数据汇总' },
+            { id: 16, name: '数据汇总包含类别统计', cat: '数据汇总' },
+            { id: 17, name: '显示数据包含地图来源标识', cat: '数据汇总' },
+            { id: 18, name: '显示数据包含店铺信息表格', cat: '数据汇总' }
+        ];
+
+        function log(msg, type) {
+            type = type || 'info';
+            var logDiv = document.getElementById('log');
+            var time = new Date().toLocaleTimeString();
+            var line = document.createElement('div');
+            line.className = 'log-line log-' + type;
+            line.textContent = '[' + time + '] ' + msg;
+            logDiv.insertBefore(line, logDiv.firstChild);
+        }
+
+        function renderTests() {
+            var container = document.getElementById('test-cases');
+            container.innerHTML = '';
+            var currentCat = '';
+            testCases.forEach(function(test) {
+                if (test.cat !== currentCat) {
+                    currentCat = test.cat;
+                    var header = document.createElement('div');
+                    header.className = 'cat-header';
+                    header.textContent = currentCat;
+                    container.appendChild(header);
+                }
+                var result = testResults.find(function(r) { return r.id === test.id; });
+                var status = result ? result.status : 'pending';
+                var msg = result ? result.message : '待测试';
+                var div = document.createElement('div');
+                div.className = 'test-case ' + status;
+                div.innerHTML = '<div class="icon ' + status + '">' +
+                    (status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?') +
+                    '</div><div class="name">' + test.id + '. ' + test.name +
+                    '</div><div class="result ' + status + '">' + msg + '</div>';
+                container.appendChild(div);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('total').textContent = testCases.length;
+            document.getElementById('passed').textContent = testResults.filter(function(r) { return r.status === 'passed'; }).length;
+            document.getElementById('failed').textContent = testResults.filter(function(r) { return r.status === 'failed'; }).length;
+        }
+
+        function pass(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'passed', message: msg });
+            log('测试' + id + '通过: ' + msg, 'success');
+            renderTests();
+            updateStats();
+        }
+
+        function fail(id, msg) {
+            testResults = testResults.filter(function(r) { return r.id !== id; });
+            testResults.push({ id: id, status: 'failed', message: msg });
+            log('测试' + id + '失败: ' + msg, 'error');
+            renderTests();
+            updateStats();
+        }
+
+        function clearResults() {
+            testResults = [];
+            renderTests();
+            updateStats();
+            document.getElementById('log').innerHTML = '';
+            log('结果已清除', 'info');
+        }
+
+        function runAllTests() {
+            log('开始运行所有测试...', 'info');
+            testResults = [];
+            renderTests();
+
+            // 测试1: searchAllPOI方法存在
+            if (typeof AMapWrapper.searchAllPOI === 'function') {
+                pass(1, 'searchAllPOI方法存在');
+            } else {
+                fail(1, 'searchAllPOI方法不存在');
+            }
+
+            // 测试2: 关键词列表包含81个关键词
+            try {
+                var searchStr = AMapWrapper.searchAllPOI.toString();
+                var keywordMatch = searchStr.match(/const keywords = \[([\s\S]*?)\]/);
+                if (keywordMatch) {
+                    var keywords = keywordMatch[1].split(',').filter(function(k) { return k.trim(); });
+                    if (keywords.length >= 80) {
+                        pass(2, '关键词列表包含' + keywords.length + '个关键词');
+                    } else {
+                        fail(2, '关键词数量不足: ' + keywords.length);
+                    }
+                } else {
+                    fail(2, '未找到关键词列表');
+                }
+            } catch (err) {
+                fail(2, '测试异常: ' + err.message);
+            }
+
+            // 测试3: 覆盖购物类关键词
+            try {
+                var searchStr = AMapWrapper.searchAllPOI.toString();
+                if (searchStr.includes("'购物'") && searchStr.includes("'商场'") && searchStr.includes("'超市'")) {
+                    pass(3, '覆盖购物类关键词');
+                } else {
+                    fail(3, '购物类关键词不完整');
+                }
+            } catch (err) {
+                fail(3, '测试异常: ' + err.message);
+            }
+
+            // 测试4: 覆盖餐饮类关键词
+            try {
+                var searchStr = AMapWrapper.searchAllPOI.toString();
+                if (searchStr.includes("'餐饮'") && searchStr.includes("'美食'") && searchStr.includes("'酒店'")) {
+                    pass(4, '覆盖餐饮类关键词');
+                } else {
+                    fail(4, '餐饮类关键词不完整');
+                }
+            } catch (err) {
+                fail(4, '测试异常: ' + err.message);
+            }
+
+            // 测试5: 覆盖生活服务类关键词
+            try {
+                var searchStr = AMapWrapper.searchAllPOI.toString();
+                if (searchStr.includes("'生活服务'") && searchStr.includes("'美容'") && searchStr.includes("'快递'")) {
+                    pass(5, '覆盖生活服务类关键词');
+                } else {
+                    fail(5, '生活服务类关键词不完整');
+                }
+            } catch (err) {
+                fail(5, '测试异常: ' + err.message);
+            }
+
+            // 测试6: POI去重方法存在
+            if (typeof AMapWrapper.deduplicatePois === 'function') {
+                pass(6, 'POI去重方法存在');
+            } else {
+                fail(6, 'POI去重方法不存在');
+            }
+
+            // 测试7-11: POI数据格式
+            try {
+                var searchStr = AMapWrapper._searchKeywordInBounds.toString();
+                var hasName = searchStr.includes('name: item.name');
+                var hasAddress = searchStr.includes('address: item.address');
+                var hasPhone = searchStr.includes('phone: item.tel');
+                var hasCategory = searchStr.includes('category:');
+                var hasCategorySimplify = searchStr.includes("split(';')");
+
+                if (hasName) pass(7, 'POI包含name字段'); else fail(7, 'POI缺少name字段');
+                if (hasAddress) pass(8, 'POI包含address字段'); else fail(8, 'POI缺少address字段');
+                if (hasPhone) pass(9, 'POI包含phone字段'); else fail(9, 'POI缺少phone字段');
+                if (hasCategory) pass(10, 'POI包含category字段'); else fail(10, 'POI缺少category字段');
+                if (hasCategorySimplify) pass(11, '高德category字段简化处理'); else fail(11, 'category字段未简化处理');
+            } catch (err) {
+                fail(7, '测试异常: ' + err.message);
+            }
+
+            // 测试12: addSelectedMarkers方法存在
+            if (typeof AMapWrapper.addSelectedMarkers === 'function') {
+                pass(12, 'addSelectedMarkers方法存在');
+            } else {
+                fail(12, 'addSelectedMarkers方法不存在');
+            }
+
+            // 测试13: 使用绿色标记图标
+            try {
+                var markerStr = AMapWrapper.addSelectedMarkers.toString();
+                if (markerStr.includes('#34c759') || markerStr.includes('green')) {
+                    pass(13, '使用绿色标记图标');
+                } else {
+                    fail(13, '未使用绿色标记图标');
+                }
+            } catch (err) {
+                fail(13, '测试异常: ' + err.message);
+            }
+
+            // 测试14: showSelectedPois方法存在
+            if (typeof MapPage.showSelectedPois === 'function') {
+                pass(14, 'showSelectedPois方法存在');
+            } else {
+                fail(14, 'showSelectedPois方法不存在');
+            }
+
+            // 测试15: 数据汇总包含店铺总数
+            try {
+                var showStr = MapPage.showSelectedPois.toString();
+                if (showStr.includes('selectedPois.length') && showStr.includes('共找到')) {
+                    pass(15, '数据汇总包含店铺总数');
+                } else {
+                    fail(15, '数据汇总缺少店铺总数');
+                }
+            } catch (err) {
+                fail(15, '测试异常: ' + err.message);
+            }
+
+            // 测试16: 数据汇总包含类别统计
+            try {
+                var showStr = MapPage.showSelectedPois.toString();
+                if (showStr.includes('categoryStats') && showStr.includes('topCategories')) {
+                    pass(16, '数据汇总包含类别统计');
+                } else {
+                    fail(16, '数据汇总缺少类别统计');
+                }
+            } catch (err) {
+                fail(16, '测试异常: ' + err.message);
+            }
+
+            // 测试17: 显示数据包含地图来源标识
+            try {
+                var showStr = MapPage.showSelectedPois.toString();
+                if (showStr.includes('mapTypeText') && showStr.includes('百度地图') && showStr.includes('高德地图')) {
+                    pass(17, '显示数据包含地图来源标识');
+                } else {
+                    fail(17, '显示数据缺少地图来源标识');
+                }
+            } catch (err) {
+                fail(17, '测试异常: ' + err.message);
+            }
+
+            // 测试18: 显示数据包含店铺信息表格
+            try {
+                var showStr = MapPage.showSelectedPois.toString();
+                if (showStr.includes('<table') && showStr.includes('店铺名称') && showStr.includes('联系电话')) {
+                    pass(18, '显示数据包含店铺信息表格');
+                } else {
+                    fail(18, '显示数据缺少店铺信息表格');
+                }
+            } catch (err) {
+                fail(18, '测试异常: ' + err.message);
+            }
+
+            setTimeout(function() {
+                log('所有测试完成! 通过: ' + testResults.filter(function(r) { return r.status === 'passed'; }).length + '/' + testCases.length, 'success');
+            }, 500);
+        }
+
+        window.onload = function() {
+            renderTests();
+            updateStats();
+            log('测试页面加载完成', 'info');
+        };
+    </script>
+
+    <!-- 引入项目文件 -->
+    <script src="../js/utils/ui.js"></script>
+    <script src="../js/db.js"></script>
+    <script src="../js/map.js"></script>
+    <script src="../js/amap.js"></script>
+    <script src="../js/utils/export.js"></script>
+    <script src="../js/pages/settings.js"></script>
+    <script src="../js/pages/map-page.js"></script>
+</body>
+</html>

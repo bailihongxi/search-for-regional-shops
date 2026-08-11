@@ -307,12 +307,17 @@ const AMapWrapper = {
                 const pois = [];
                 if (status === 'complete' && result.poiList && result.poiList.pois) {
                     result.poiList.pois.forEach(item => {
+                        // 简化类别：高德type格式为"餐饮服务;中餐厅;中餐厅"，只取第一个分类
+                        let category = item.type || '';
+                        if (category && category.includes(';')) {
+                            category = category.split(';')[0];
+                        }
                         pois.push({
                             uid: item.id || item.poiId,
                             name: item.name,
                             address: item.address || '',
                             phone: item.tel || '',
-                            category: item.type || '',
+                            category: category,
                             lat: item.location.lat,
                             lng: item.location.lng,
                             raw: item

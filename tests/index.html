@@ -197,15 +197,15 @@
 
         <div class="summary-cards">
             <div class="card">
-                <div class="card-value blue">28</div>
+                <div class="card-value blue">29</div>
                 <div class="card-label">测试阶段总数</div>
             </div>
             <div class="card">
-                <div class="card-value green">10</div>
+                <div class="card-value green">11</div>
                 <div class="card-label">本次新增测试</div>
             </div>
             <div class="card">
-                <div class="card-value orange">197</div>
+                <div class="card-value orange">262</div>
                 <div class="card-label">本次新增用例</div>
             </div>
             <div class="card">
@@ -215,7 +215,7 @@
         </div>
 
         <div class="section latest-section">
-            <h2>本次新增测试（问题11-21）</h2>
+            <h2>本次新增测试（问题11-22）</h2>
             <div class="latest-tests" style="grid-template-columns: repeat(4, 1fr);">
                 <div class="latest-card">
                     <h3>阶段19 - 取消周边搜索</h3>
@@ -406,6 +406,25 @@
                         </div>
                     </div>
                     <a href="test-stage28-amap-poi-coverage.html" class="latest-link">查看详情 →</a>
+                </div>
+                <div class="latest-card">
+                    <h3>阶段29 - 百度搜索同步</h3>
+                    <p>问题22：百度地图POI搜索同步高德优化，5页+311关键词</p>
+                    <div class="latest-stats">
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">65</div>
+                            <div class="latest-stat-label">用例</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">65</div>
+                            <div class="latest-stat-label">通过</div>
+                        </div>
+                        <div class="latest-stat">
+                            <div class="latest-stat-value">0</div>
+                            <div class="latest-stat-label">失败</div>
+                        </div>
+                    </div>
+                    <a href="test-stage29-baidu-poi-coverage.html" class="latest-link">查看详情 →</a>
                 </div>
             </div>
         </div>
@@ -637,13 +656,23 @@
                     </div>
                     <div class="test-arrow">→</div>
                 </a>
+                <a href="test-stage29-baidu-poi-coverage.html" class="test-item">
+                    <div class="test-number new">29</div>
+                    <div class="test-info">
+                        <div class="test-name">阶段29 - 百度POI搜索同步优化<span class="new-badge">NEW</span></div>
+                        <div class="test-desc">百度地图同步高德优化：5页搜索+311关键词+50ms间隔</div>
+                    </div>
+                    <div class="test-arrow">→</div>
+                </a>
             </div>
         </div>
 
         <div class="section">
             <h2>Git提交记录</h2>
             <div style="background: #f5f5f7; border-radius: 8px; padding: 16px; font-family: monospace; font-size: 13px;">
-                <div style="margin-bottom: 8px; color: #34c759;">✓ 待提交 - feat: 改善高德地图POI搜索覆盖率，支持多页搜索并扩展关键词（问题21）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 待提交 - feat: 百度地图POI搜索同步高德优化，5页搜索+311关键词（问题22）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ 8cb56b6 - feat: 进一步提升高德地图POI搜索覆盖率，5页搜索+311关键词（问题21优化）</div>
+                <div style="margin-bottom: 8px; color: #34c759;">✓ b6dbf87 - feat: 改善高德地图POI搜索覆盖率，支持多页搜索并扩展关键词（问题21）</div>
                 <div style="margin-bottom: 8px; color: #34c759;">✓ ef1eeee - fix: 修复高德地图识别一次后变空白的问题（问题20）</div>
                 <div style="margin-bottom: 8px; color: #34c759;">✓ e7b3312 - fix: 修复只配置高德AK时无法使用地图的问题（问题19）</div>
                 <div style="margin-bottom: 8px; color: #34c759;">✓ 74f2144 - fix: 修复高德地图画框按钮可用性问题（问题18）</div>

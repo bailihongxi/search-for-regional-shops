@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段30测试 - 关键词扩展（根据截图分析）</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            padding: 40px 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+        .subtitle { color: #86868b; font-size: 16px; margin-bottom: 30px; }
+        .test-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .test-section h2 { font-size: 18px; margin-bottom: 16px; color: #1d1d1f; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-right: 10px;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: #0071e3; color: white; }
+        .btn-primary:hover { background: #0077ed; }
+        .btn-secondary { background: #e8e8ed; color: #1d1d1f; }
+        .btn-secondary:hover { background: #d2d2d7; }
+        .test-case {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #f5f5f7;
+        }
+        .test-case.passed { background: #e8f8ed; }
+        .test-case.failed { background: #fef0f0; }
+        .test-case .icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .test-case .icon.passed { background: #34c759; color: white; }
+        .test-case .icon.failed { background: #ff3b30; color: white; }
+        .test-case .icon.pending { background: #d2d2d7; color: #86868b; }
+        .test-case .name { flex: 1; font-size: 14px; }
+        .test-case .result { font-size: 13px; color: #86868b; }
+        .test-case .result.passed { color: #34c759; }
+        .test-case .result.failed { color: #ff3b30; }
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 16px;
+        }
+        .stat {
+            text-align: center;
+            flex: 1;
+        }
+        .stat-value { font-size: 32px; font-weight: 700; }
+        .stat-value.total { color: #0071e3; }
+        .stat-value.passed { color: #34c759; }
+        .stat-value.failed { color: #ff3b30; }
+        .stat-label { font-size: 13px; color: #86868b; margin-top: 4px; }
+        .cat-header {
+            font-size: 14px;
+            font-weight: 600;
+            color: #86868b;
+            margin: 16px 0 8px 0;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e8e8ed;
+        }
+        .log {
+            background: #1d1d1f;
+            color: #f5f5f7;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-line { margin-bottom: 4px; }
+        .log-info { color: #86868b; }
+        .log-success { color: #34c759; }
+        .log-error { color: #ff3b30; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>阶段30测试 - 关键词扩展（根据截图分析）</h1>
+        <p class="subtitle">问题23：根据8张截图分析画圈商户类型，新增74个关键词到百度和高德地图</p>
+
+        <div class="test-section">
+            <h2>测试说明</h2>
+            <p style="color: #86868b; font-size: 14px; margin-bottom: 16px;">
+                验证百度地图和高德地图的关键词列表已根据截图分析扩展，新增照明、建材、五金机电、电料、卫浴、管材、化工包装、园林农业、家电制冷、办公日用等类别关键词
+            </p>
+            <button class="btn btn-primary" onclick="runAllTests()">运行所有测试</button>
+            <button class="btn btn-secondary" onclick="clearResults()">清除结果</button>
+        </div>
+
+        <div class="test-section">
+            <h2>测试用例</h2>
+            <div id="test-cases"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>测试结果</h2>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value total" id="stat-total">0</div>
+                    <div class="stat-label">总数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value passed" id="stat-passed">0</div>
+                    <div class="stat-label">通过</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value failed" id="stat-failed">0</div>
+                    <div class="stat-label">失败</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>测试日志</h2>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script src="../js/map.js"></script>
+    <script src="../js/amap.js"></script>
+    <script>
+        var testResults = [];
+
+        var testCases = [
+            // 关键词数量
+            { id: 1, name: '百度地图关键词数量大于311个', cat: '关键词数量' },
+            { id: 2, name: '高德地图关键词数量大于311个', cat: '关键词数量' },
+            { id: 3, name: '百度和高德关键词数量一致', cat: '关键词数量' },
+            // 照明类关键词
+            { id: 4, name: '百度包含"户外照明"关键词', cat: '照明类关键词' },
+            { id: 5, name: '百度包含"工程照明"关键词', cat: '照明类关键词' },
+            { id: 6, name: '百度包含"光电"关键词', cat: '照明类关键词' },
+            { id: 7, name: '百度包含"亮化"关键词', cat: '照明类关键词' },
+            { id: 8, name: '百度包含"应急照明"关键词', cat: '照明类关键词' },
+            { id: 9, name: '百度包含"灯饰"关键词', cat: '照明类关键词' },
+            { id: 10, name: '百度包含"台灯"关键词', cat: '照明类关键词' },
+            // 建材类关键词
+            { id: 11, name: '百度包含"装饰材料"关键词', cat: '建材类关键词' },
+            { id: 12, name: '百度包含"水漆"关键词', cat: '建材类关键词' },
+            { id: 13, name: '百度包含"环氧地坪"关键词', cat: '建材类关键词' },
+            { id: 14, name: '百度包含"乳胶漆"关键词', cat: '建材类关键词' },
+            { id: 15, name: '百度包含"布艺"关键词', cat: '建材类关键词' },
+            { id: 16, name: '百度包含"地材"关键词', cat: '建材类关键词' },
+            { id: 17, name: '百度包含"地膜"关键词', cat: '建材类关键词' },
+            // 五金机电类关键词
+            { id: 18, name: '百度包含"焊接器材"关键词', cat: '五金机电类关键词' },
+            { id: 19, name: '百度包含"电焊机"关键词', cat: '五金机电类关键词' },
+            { id: 20, name: '百度包含"焊丝"关键词', cat: '五金机电类关键词' },
+            { id: 21, name: '百度包含"喷涂机"关键词', cat: '五金机电类关键词' },
+            { id: 22, name: '百度包含"喷涂设备"关键词', cat: '五金机电类关键词' },
+            { id: 23, name: '百度包含"索具"关键词', cat: '五金机电类关键词' },
+            { id: 24, name: '百度包含"爬架"关键词', cat: '五金机电类关键词' },
+            { id: 25, name: '百度包含"葫芦"关键词', cat: '五金机电类关键词' },
+            { id: 26, name: '百度包含"标准件"关键词', cat: '五金机电类关键词' },
+            { id: 27, name: '百度包含"滑块"关键词', cat: '五金机电类关键词' },
+            { id: 28, name: '百度包含"风机"关键词', cat: '五金机电类关键词' },
+            { id: 29, name: '百度包含"桥架"关键词', cat: '五金机电类关键词' },
+            { id: 30, name: '百度包含"水箱"关键词', cat: '五金机电类关键词' },
+            { id: 31, name: '百度包含"电磁阀"关键词', cat: '五金机电类关键词' },
+            { id: 32, name: '百度包含"低压电器"关键词', cat: '五金机电类关键词' },
+            { id: 33, name: '百度包含"配电柜"关键词', cat: '五金机电类关键词' },
+            // 电料类关键词
+            { id: 34, name: '百度包含"电料"关键词', cat: '电料类关键词' },
+            { id: 35, name: '百度包含"钢丝绳"关键词', cat: '电料类关键词' },
+            { id: 36, name: '百度包含"钢绞线"关键词', cat: '电料类关键词' },
+            { id: 37, name: '百度包含"光伏"关键词', cat: '电料类关键词' },
+            { id: 38, name: '百度包含"铜业"关键词', cat: '电料类关键词' },
+            // 卫浴类关键词
+            { id: 39, name: '百度包含"卫浴配件"关键词', cat: '卫浴类关键词' },
+            { id: 40, name: '百度包含"整体卫浴"关键词', cat: '卫浴类关键词' },
+            { id: 41, name: '百度包含"厨卫"关键词', cat: '卫浴类关键词' },
+            { id: 42, name: '百度包含"厨卫电器"关键词', cat: '卫浴类关键词' },
+            { id: 43, name: '百度包含"净水"关键词', cat: '卫浴类关键词' },
+            { id: 44, name: '百度包含"净水器配件"关键词', cat: '卫浴类关键词' },
+            { id: 45, name: '百度包含"安全帽"关键词', cat: '卫浴类关键词' },
+            // 管材类关键词
+            { id: 46, name: '百度包含"管道"关键词', cat: '管材类关键词' },
+            { id: 47, name: '百度包含"护栏网"关键词', cat: '管材类关键词' },
+            // 化工包装类关键词
+            { id: 48, name: '百度包含"胶管"关键词', cat: '化工包装类关键词' },
+            { id: 49, name: '百度包含"胶业"关键词', cat: '化工包装类关键词' },
+            { id: 50, name: '百度包含"打包带"关键词', cat: '化工包装类关键词' },
+            { id: 51, name: '百度包含"钢带"关键词', cat: '化工包装类关键词' },
+            { id: 52, name: '百度包含"气泡膜"关键词', cat: '化工包装类关键词' },
+            { id: 53, name: '百度包含"珍珠棉"关键词', cat: '化工包装类关键词' },
+            { id: 54, name: '百度包含"缠绕膜"关键词', cat: '化工包装类关键词' },
+            { id: 55, name: '百度包含"护角"关键词', cat: '化工包装类关键词' },
+            { id: 56, name: '百度包含"尼龙扎带"关键词', cat: '化工包装类关键词' },
+            { id: 57, name: '百度包含"热缩管"关键词', cat: '化工包装类关键词' },
+            { id: 58, name: '百度包含"密目网"关键词', cat: '化工包装类关键词' },
+            { id: 59, name: '百度包含"防尘网"关键词', cat: '化工包装类关键词' },
+            // 园林农业类关键词
+            { id: 60, name: '百度包含"园林"关键词', cat: '园林农业类关键词' },
+            { id: 61, name: '百度包含"灌溉"关键词', cat: '园林农业类关键词' },
+            { id: 62, name: '百度包含"微喷带"关键词', cat: '园林农业类关键词' },
+            { id: 63, name: '百度包含"滴灌带"关键词', cat: '园林农业类关键词' },
+            // 家电制冷类关键词
+            { id: 64, name: '百度包含"电器"关键词', cat: '家电制冷类关键词' },
+            { id: 65, name: '百度包含"空调"关键词', cat: '家电制冷类关键词' },
+            { id: 66, name: '百度包含"制冷"关键词', cat: '家电制冷类关键词' },
+            { id: 67, name: '百度包含"制冷配件"关键词', cat: '家电制冷类关键词' },
+            { id: 68, name: '百度包含"电视挂架"关键词', cat: '家电制冷类关键词' },
+            { id: 69, name: '百度包含"风扇"关键词', cat: '家电制冷类关键词' },
+            { id: 70, name: '百度包含"音响"关键词', cat: '家电制冷类关键词' },
+            { id: 71, name: '百度包含"衡器"关键词', cat: '家电制冷类关键词' },
+            // 办公日用类关键词
+            { id: 72, name: '百度包含"办公用品"关键词', cat: '办公日用类关键词' },
+            { id: 73, name: '百度包含"打印机"关键词', cat: '办公日用类关键词' },
+            { id: 74, name: '百度包含"耗材"关键词', cat: '办公日用类关键词' },
+            { id: 75, name: '百度包含"百货"关键词', cat: '办公日用类关键词' },
+            { id: 76, name: '百度包含"兽药"关键词', cat: '办公日用类关键词' },
+            { id: 77, name: '百度包含"POS机"关键词', cat: '办公日用类关键词' },
+            { id: 78, name: '百度包含"智能"关键词', cat: '办公日用类关键词' },
+            // 高德地图关键词验证（抽样）
+            { id: 79, name: '高德包含"户外照明"关键词', cat: '高德地图关键词验证' },
+            { id: 80, name: '高德包含"焊接器材"关键词', cat: '高德地图关键词验证' },
+            { id: 81, name: '高德包含"电料"关键词', cat: '高德地图关键词验证' },
+            { id: 82, name: '高德包含"厨卫"关键词', cat: '高德地图关键词验证' },
+            { id: 83, name: '高德包含"胶管"关键词', cat: '高德地图关键词验证' },
+            { id: 84, name: '高德包含"园林"关键词', cat: '高德地图关键词验证' },
+            { id: 85, name: '高德包含"空调"关键词', cat: '高德地图关键词验证' },
+            { id: 86, name: '高德包含"办公用品"关键词', cat: '高德地图关键词验证' }
+        ];
+
+        function log(msg, type) {
+            type = type || 'info';
+            var logDiv = document.getElementById('log');
+            var time = new Date().toLocaleTimeString();
+            var line = document.createElement('div');
+            line.className = 'log-line log-' + type;
+            line.textContent = '[' + time + '] ' + msg;
+            logDiv.insertBefore(line, logDiv.firstChild);
+        }
+
+        function pass(id, message) {
+            testResults.push({ id: id, status: 'passed', message: message });
+            renderTests();
+            updateStats();
+        }
+
+        function fail(id, message) {
+            testResults.push({ id: id, status: 'failed', message: message });
+            renderTests();
+            updateStats();
+        }
+
+        function renderTests() {
+            var container = document.getElementById('test-cases');
+            container.innerHTML = '';
+            var currentCat = '';
+            testCases.forEach(function(test) {
+                if (test.cat !== currentCat) {
+                    currentCat = test.cat;
+                    var header = document.createElement('div');
+                    header.className = 'cat-header';
+                    header.textContent = currentCat;
+                    container.appendChild(header);
+                }
+                var result = testResults.find(function(r) { return r.id === test.id; });
+                var status = result ? result.status : 'pending';
+                var msg = result ? result.message : '待测试';
+                var div = document.createElement('div');
+                div.className = 'test-case ' + status;
+                div.innerHTML = '<div class="icon ' + status + '">' +
+                    (status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?') +
+                    '</div><div class="name">' + test.id + '. ' + test.name +
+                    '</div><div class="result ' + status + '">' + msg + '</div>';
+                container.appendChild(div);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').textContent = testResults.length;
+            document.getElementById('stat-passed').textContent = testResults.filter(function(r) { return r.status === 'passed'; }).length;
+            document.getElementById('stat-failed').textContent = testResults.filter(function(r) { return r.status === 'failed'; }).length;
+        }
+
+        function clearResults() {
+            testResults = [];
+            renderTests();
+            updateStats();
+            document.getElementById('log').innerHTML = '';
+            log('结果已清除', 'info');
+        }
+
+        function extractBaiduKeywords() {
+            var searchStr = BaiduMap.searchAllPOI.toString();
+            var keywordsMatch = searchStr.match(/const keywords = \[([\s\S]*?)\];/);
+            if (!keywordsMatch) return [];
+            var keywordsStr = keywordsMatch[1];
+            var keywords = [];
+            var regex = /'([^']+)'/g;
+            var match;
+            while ((match = regex.exec(keywordsStr)) !== null) {
+                keywords.push(match[1]);
+            }
+            return keywords;
+        }
+
+        function extractAmapKeywords() {
+            var searchStr = AMapWrapper.searchAllPOI.toString();
+            var keywordsMatch = searchStr.match(/const keywords = \[([\s\S]*?)\];/);
+            if (!keywordsMatch) return [];
+            var keywordsStr = keywordsMatch[1];
+            var keywords = [];
+            var regex = /'([^']+)'/g;
+            var match;
+            while ((match = regex.exec(keywordsStr)) !== null) {
+                keywords.push(match[1]);
+            }
+            return keywords;
+        }
+
+        function runAllTests() {
+            log('开始运行所有测试...', 'info');
+            testResults = [];
+            renderTests();
+
+            var baiduKeywords = extractBaiduKeywords();
+            var amapKeywords = extractAmapKeywords();
+            log('百度关键词数量: ' + baiduKeywords.length, 'info');
+            log('高德关键词数量: ' + amapKeywords.length, 'info');
+
+            // 测试1: 百度关键词数量大于311
+            if (baiduKeywords.length > 311) {
+                pass(1, '百度关键词数量: ' + baiduKeywords.length + ' > 311');
+            } else {
+                fail(1, '百度关键词数量: ' + baiduKeywords.length + ' <= 311');
+            }
+
+            // 测试2: 高德关键词数量大于311
+            if (amapKeywords.length > 311) {
+                pass(2, '高德关键词数量: ' + amapKeywords.length + ' > 311');
+            } else {
+                fail(2, '高德关键词数量: ' + amapKeywords.length + ' <= 311');
+            }
+
+            // 测试3: 百度和高德关键词数量一致
+            if (baiduKeywords.length === amapKeywords.length) {
+                pass(3, '百度和高德关键词数量一致: ' + baiduKeywords.length);
+            } else {
+                fail(3, '百度: ' + baiduKeywords.length + ', 高德: ' + amapKeywords.length);
+            }
+
+            // 测试4-10: 照明类关键词（百度）
+            var lightingKeywords = ['户外照明', '工程照明', '光电', '亮化', '应急照明', '灯饰', '台灯'];
+            lightingKeywords.forEach(function(kw, idx) {
+                var id = 4 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试11-17: 建材类关键词（百度）
+            var buildingKeywords = ['装饰材料', '水漆', '环氧地坪', '乳胶漆', '布艺', '地材', '地膜'];
+            buildingKeywords.forEach(function(kw, idx) {
+                var id = 11 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试18-33: 五金机电类关键词（百度）
+            var hardwareKeywords = ['焊接器材', '电焊机', '焊丝', '喷涂机', '喷涂设备', '索具', '爬架', '葫芦', '标准件', '滑块', '风机', '桥架', '水箱', '电磁阀', '低压电器', '配电柜'];
+            hardwareKeywords.forEach(function(kw, idx) {
+                var id = 18 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试34-38: 电料类关键词（百度）
+            var electricKeywords = ['电料', '钢丝绳', '钢绞线', '光伏', '铜业'];
+            electricKeywords.forEach(function(kw, idx) {
+                var id = 34 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试39-45: 卫浴类关键词（百度）
+            var bathroomKeywords = ['卫浴配件', '整体卫浴', '厨卫', '厨卫电器', '净水', '净水器配件', '安全帽'];
+            bathroomKeywords.forEach(function(kw, idx) {
+                var id = 39 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试46-47: 管材类关键词（百度）
+            var pipeKeywords = ['管道', '护栏网'];
+            pipeKeywords.forEach(function(kw, idx) {
+                var id = 46 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试48-59: 化工包装类关键词（百度）
+            var chemicalKeywords = ['胶管', '胶业', '打包带', '钢带', '气泡膜', '珍珠棉', '缠绕膜', '护角', '尼龙扎带', '热缩管', '密目网', '防尘网'];
+            chemicalKeywords.forEach(function(kw, idx) {
+                var id = 48 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试60-63: 园林农业类关键词（百度）
+            var gardenKeywords = ['园林', '灌溉', '微喷带', '滴灌带'];
+            gardenKeywords.forEach(function(kw, idx) {
+                var id = 60 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试64-71: 家电制冷类关键词（百度）
+            var applianceKeywords = ['电器', '空调', '制冷', '制冷配件', '电视挂架', '风扇', '音响', '衡器'];
+            applianceKeywords.forEach(function(kw, idx) {
+                var id = 64 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试72-78: 办公日用类关键词（百度）
+            var officeKeywords = ['办公用品', '打印机', '耗材', '百货', '兽药', 'POS机', '智能'];
+            officeKeywords.forEach(function(kw, idx) {
+                var id = 72 + idx;
+                if (baiduKeywords.includes(kw)) {
+                    pass(id, '百度包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '百度缺少"' + kw + '"关键词');
+                }
+            });
+
+            // 测试79-86: 高德地图关键词验证（抽样）
+            var amapSampleKeywords = ['户外照明', '焊接器材', '电料', '厨卫', '胶管', '园林', '空调', '办公用品'];
+            amapSampleKeywords.forEach(function(kw, idx) {
+                var id = 79 + idx;
+                if (amapKeywords.includes(kw)) {
+                    pass(id, '高德包含"' + kw + '"关键词');
+                } else {
+                    fail(id, '高德缺少"' + kw + '"关键词');
+                }
+            });
+
+            setTimeout(function() {
+                log('所有测试完成! 通过: ' + testResults.filter(function(r) { return r.status === 'passed'; }).length + '/' + testCases.length, 'success');
+            }, 500);
+        }
+
+        window.onload = function() {
+            renderTests();
+            updateStats();
+            log('测试页面加载完成', 'info');
+        };
+    </script>
+</body>
+</html>

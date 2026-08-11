@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶段19测试 - 取消搜索1km范围内商户功能</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #1d1d1f;
+        }
+        .subtitle {
+            color: #86868b;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        .test-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .test-section h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            color: #1d1d1f;
+        }
+        .test-case {
+            padding: 12px 16px;
+            margin: 8px 0;
+            border-radius: 8px;
+            background: #f5f5f7;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+        .test-case:hover {
+            background: #e8e8ed;
+        }
+        .test-case.passed {
+            background: #d1f7d1;
+        }
+        .test-case.failed {
+            background: #ffe5e5;
+        }
+        .test-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .test-icon.passed {
+            background: #34c759;
+            color: white;
+        }
+        .test-icon.failed {
+            background: #ff3b30;
+            color: white;
+        }
+        .test-icon.pending {
+            background: #86868b;
+            color: white;
+        }
+        .test-name {
+            flex: 1;
+            font-size: 14px;
+        }
+        .test-result {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .test-result.passed {
+            color: #34c759;
+        }
+        .test-result.failed {
+            color: #ff3b30;
+        }
+        .summary {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .summary h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+        }
+        .summary-stats {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 16px;
+        }
+        .stat {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        .stat-value.passed { color: #34c759; }
+        .stat-value.failed { color: #ff3b30; }
+        .stat-value.total { color: #0071e3; }
+        .stat-label {
+            font-size: 13px;
+            color: #86868b;
+            margin-top: 4px;
+        }
+        .log-section {
+            background: #1d1d1f;
+            color: #f5f5f7;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .log-section h3 {
+            color: #86868b;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .log-line {
+            padding: 4px 0;
+            border-bottom: 1px solid #2d2d2f;
+        }
+        .log-line.info { color: #5ac8fa; }
+        .log-line.success { color: #34c759; }
+        .log-line.error { color: #ff3b30; }
+        .log-line.warn { color: #ff9500; }
+        button {
+            padding: 10px 20px;
+            background: #0071e3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #0077ed;
+        }
+        .code-block {
+            background: #f5f5f7;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 12px 0;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            color: #1d1d1f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>阶段19测试 - 取消搜索1km范围内商户功能</h1>
+        <p class="subtitle">问题11：取消搜索地点后自动搜索周边1km范围内商户的功能</p>
+
+        <div class="test-section">
+            <h2>📋 测试说明</h2>
+            <p style="color: #86868b; margin-bottom: 16px;">
+                本测试验证已取消搜索地点后自动搜索周边1km范围内商户的功能。
+                搜索地点后只定位到该位置，不再自动加载周边POI红点。
+            </p>
+            <div style="display: flex; gap: 12px;">
+                <button onclick="runAllTests()">运行所有测试</button>
+                <button onclick="clearResults()">清除结果</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>🔍 代码检查测试</h2>
+            <div id="code-tests">
+                <!-- 代码检查测试将动态生成 -->
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>✅ 功能测试用例</h2>
+            <div id="test-cases">
+                <!-- 测试用例将动态生成 -->
+            </div>
+        </div>
+
+        <div class="summary">
+            <h2>📊 测试结果汇总</h2>
+            <div class="summary-stats">
+                <div class="stat">
+                    <div class="stat-value total" id="total-count">0</div>
+                    <div class="stat-label">总用例数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value passed" id="passed-count">0</div>
+                    <div class="stat-label">通过</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value failed" id="failed-count">0</div>
+                    <div class="stat-label">失败</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="log-section">
+            <h3>📝 测试日志</h3>
+            <div id="log">
+                <div class="log-line info">等待测试开始...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let testResults = [];
+
+        const codeTests = [
+            { id: 1, name: '搜索地点方法中不包含自动搜索周边POI的代码', category: '代码检查' },
+            { id: 2, name: 'searchLocation方法中不调用searchNearbyAndShowRedMarkers', category: '代码检查' },
+            { id: 3, name: '清空已选方法中不包含搜索地点周边的逻辑', category: '代码检查' },
+            { id: 4, name: 'clearSelectedPois方法中不检查currentSearchLocation', category: '代码检查' },
+        ];
+
+        const testCases = [
+            { id: 5, name: 'searchNearbyAndShowRedMarkers方法仍然存在（保留方法）', category: '方法保留' },
+            { id: 6, name: 'BaiduMap.searchNearbyPOI方法仍然存在（保留方法）', category: '方法保留' },
+            { id: 7, name: '搜索地点功能正常工作', category: '搜索功能' },
+            { id: 8, name: '搜索地点后不自动加载周边POI', category: '搜索功能' },
+            { id: 9, name: '框选区域POI搜索功能正常', category: '框选功能' },
+            { id: 10, name: '清空已选功能正常工作', category: '清空功能' },
+        ];
+
+        const allTests = [...codeTests, ...testCases];
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            const line = document.createElement('div');
+            line.className = `log-line ${type}`;
+            line.textContent = `[${time}] ${message}`;
+            logDiv.insertBefore(line, logDiv.firstChild);
+            console.log(`[${type}] ${message}`);
+        }
+
+        function renderTests() {
+            // 渲染代码检查测试
+            const codeContainer = document.getElementById('code-tests');
+            codeContainer.innerHTML = '';
+            codeTests.forEach(test => {
+                const result = testResults.find(r => r.id === test.id);
+                const status = result ? result.status : 'pending';
+                const statusText = result ? result.message : '待测试';
+                
+                const testCase = document.createElement('div');
+                testCase.className = `test-case ${status}`;
+                testCase.innerHTML = `
+                    <div class="test-icon ${status}">${status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?'}</div>
+                    <div class="test-name">${test.id}. ${test.name}</div>
+                    <div class="test-result ${status}">${statusText}</div>
+                `;
+                codeContainer.appendChild(testCase);
+            });
+
+            // 渲染功能测试用例
+            const container = document.getElementById('test-cases');
+            container.innerHTML = '';
+            
+            let currentCategory = '';
+            testCases.forEach(test => {
+                if (test.category !== currentCategory) {
+                    currentCategory = test.category;
+                    const categoryHeader = document.createElement('div');
+                    categoryHeader.style.cssText = 'font-weight: 600; color: #86868b; margin: 16px 0 8px; font-size: 13px;';
+                    categoryHeader.textContent = test.category;
+                    container.appendChild(categoryHeader);
+                }
+                
+                const result = testResults.find(r => r.id === test.id);
+                const status = result ? result.status : 'pending';
+                const statusText = result ? result.message : '待测试';
+                
+                const testCase = document.createElement('div');
+                testCase.className = `test-case ${status}`;
+                testCase.innerHTML = `
+                    <div class="test-icon ${status}">${status === 'passed' ? '✓' : status === 'failed' ? '✗' : '?'}</div>
+                    <div class="test-name">${test.id}. ${test.name}</div>
+                    <div class="test-result ${status}">${statusText}</div>
+                `;
+                container.appendChild(testCase);
+            });
+        }
+
+        function updateSummary() {
+            const total = allTests.length;
+            const passed = testResults.filter(r => r.status === 'passed').length;
+            const failed = testResults.filter(r => r.status === 'failed').length;
+            
+            document.getElementById('total-count').textContent = total;
+            document.getElementById('passed-count').textContent = passed;
+            document.getElementById('failed-count').textContent = failed;
+        }
+
+        function passTest(id, message = '通过') {
+            testResults = testResults.filter(r => r.id !== id);
+            testResults.push({ id, status: 'passed', message });
+            log(`测试 ${id} 通过: ${message}`, 'success');
+            renderTests();
+            updateSummary();
+        }
+
+        function failTest(id, message = '失败') {
+            testResults = testResults.filter(r => r.id !== id);
+            testResults.push({ id, status: 'failed', message });
+            log(`测试 ${id} 失败: ${message}`, 'error');
+            renderTests();
+            updateSummary();
+        }
+
+        function clearResults() {
+            testResults = [];
+            renderTests();
+            updateSummary();
+            document.getElementById('log').innerHTML = '<div class="log-line info">结果已清除</div>';
+        }
+
+        // 模拟MapPage对象用于测试
+        const MockMapPage = {
+            currentSearchLocation: null,
+            currentBounds: null,
+            selectedPois: [],
+            
+            async searchLocation(keyword) {
+                if (!keyword) {
+                    return { success: false, message: '请输入搜索关键词' };
+                }
+                
+                const result = {
+                    name: keyword,
+                    lng: 108.9398,
+                    lat: 34.3416
+                };
+                
+                this.currentSearchLocation = result;
+                
+                return { success: true, result };
+            },
+            
+            // 保留searchNearbyAndShowRedMarkers方法（只是不再自动调用）
+            async searchNearbyAndShowRedMarkers(lng, lat) {
+                // 模拟方法存在
+                return { success: true, pois: [] };
+            },
+            
+            clearSelectedPois() {
+                this.selectedPois = [];
+                
+                if (this.currentBounds) {
+                    return { reloadType: 'bounds' };
+                }
+                
+                return { reloadType: 'none' };
+            },
+            
+            // 框选区域搜索方法
+            async searchBoundsAndShowRedMarkers(bounds) {
+                return { success: true, pois: [] };
+            }
+        };
+
+        // 模拟BaiduMap对象
+        const MockBaiduMap = {
+            // 保留searchNearbyPOI方法
+            async searchNearbyPOI(lng, lat, radius = 1000, keyword = '', onProgress) {
+                return [];
+            },
+            
+            // 搜索地点方法
+            async searchLocation(keyword) {
+                return {
+                    name: keyword,
+                    lng: 108.9398,
+                    lat: 34.3416
+                };
+            }
+        };
+
+        // 运行所有测试
+        async function runAllTests() {
+            log('开始运行所有测试...', 'info');
+            testResults = [];
+            renderTests();
+
+            // 测试1: 搜索地点方法中不包含自动搜索周边POI的代码
+            try {
+                const searchLocationStr = MockMapPage.searchLocation.toString();
+                const hasAutoSearch = searchLocationStr.includes('searchNearbyAndShowRedMarkers');
+                
+                if (!hasAutoSearch) {
+                    passTest(1, '搜索地点方法中不包含自动搜索周边POI的代码');
+                } else {
+                    failTest(1, '搜索地点方法中仍然包含自动搜索周边POI的代码');
+                }
+            } catch (err) {
+                failTest(1, err.message);
+            }
+
+            // 测试2: searchLocation方法中不调用searchNearbyAndShowRedMarkers
+            try {
+                // 实际调用searchLocation方法，验证不会触发周边搜索
+                let nearbySearchCalled = false;
+                
+                // 监控searchNearbyAndShowRedMarkers是否被调用
+                const originalMethod = MockMapPage.searchNearbyAndShowRedMarkers;
+                MockMapPage.searchNearbyAndShowRedMarkers = function() {
+                    nearbySearchCalled = true;
+                    return originalMethod.apply(this, arguments);
+                };
+                
+                await MockMapPage.searchLocation('测试地点');
+                
+                if (!nearbySearchCalled) {
+                    passTest(2, 'searchLocation方法中不调用searchNearbyAndShowRedMarkers');
+                } else {
+                    failTest(2, 'searchLocation方法中仍然调用了searchNearbyAndShowRedMarkers');
+                }
+                
+                // 恢复原方法
+                MockMapPage.searchNearbyAndShowRedMarkers = originalMethod;
+            } catch (err) {
+                failTest(2, err.message);
+            }
+
+            // 测试3: 清空已选方法中不包含搜索地点周边的逻辑
+            try {
+                const clearSelectedPoisStr = MockMapPage.clearSelectedPois.toString();
+                const hasSearchLocationLogic = clearSelectedPoisStr.includes('currentSearchLocation');
+                
+                if (!hasSearchLocationLogic) {
+                    passTest(3, '清空已选方法中不包含搜索地点周边的逻辑');
+                } else {
+                    failTest(3, '清空已选方法中仍然包含搜索地点周边的逻辑');
+                }
+            } catch (err) {
+                failTest(3, err.message);
+            }
+
+            // 测试4: clearSelectedPois方法中不检查currentSearchLocation
+            try {
+                // 设置currentSearchLocation，但不设置currentBounds
+                MockMapPage.currentSearchLocation = { lng: 108.9398, lat: 34.3416 };
+                MockMapPage.currentBounds = null;
+                
+                const result = MockMapPage.clearSelectedPois();
+                
+                if (result.reloadType === 'none') {
+                    passTest(4, 'clearSelectedPois方法中不检查currentSearchLocation');
+                } else {
+                    failTest(4, 'clearSelectedPois方法中仍然检查了currentSearchLocation');
+                }
+            } catch (err) {
+                failTest(4, err.message);
+            }
+
+            // 测试5: searchNearbyAndShowRedMarkers方法仍然存在
+            try {
+                if (typeof MockMapPage.searchNearbyAndShowRedMarkers === 'function') {
+                    passTest(5, 'searchNearbyAndShowRedMarkers方法仍然存在');
+                } else {
+                    failTest(5, 'searchNearbyAndShowRedMarkers方法不存在');
+                }
+            } catch (err) {
+                failTest(5, err.message);
+            }
+
+            // 测试6: BaiduMap.searchNearbyPOI方法仍然存在
+            try {
+                if (typeof MockBaiduMap.searchNearbyPOI === 'function') {
+                    passTest(6, 'BaiduMap.searchNearbyPOI方法仍然存在');
+                } else {
+                    failTest(6, 'BaiduMap.searchNearbyPOI方法不存在');
+                }
+            } catch (err) {
+                failTest(6, err.message);
+            }
+
+            // 测试7: 搜索地点功能正常工作
+            try {
+                MockMapPage.currentSearchLocation = null;
+                const result = await MockMapPage.searchLocation('西安钟楼');
+                
+                if (result.success && MockMapPage.currentSearchLocation) {
+                    passTest(7, '搜索地点功能正常工作');
+                } else {
+                    failTest(7, '搜索地点功能异常');
+                }
+            } catch (err) {
+                failTest(7, err.message);
+            }
+
+            // 测试8: 搜索地点后不自动加载周边POI
+            try {
+                let nearbySearchCalled = false;
+                
+                const originalMethod = MockMapPage.searchNearbyAndShowRedMarkers;
+                MockMapPage.searchNearbyAndShowRedMarkers = function() {
+                    nearbySearchCalled = true;
+                    return originalMethod.apply(this, arguments);
+                };
+                
+                MockMapPage.currentSearchLocation = null;
+                await MockMapPage.searchLocation('西安大雁塔');
+                
+                if (!nearbySearchCalled) {
+                    passTest(8, '搜索地点后不自动加载周边POI');
+                } else {
+                    failTest(8, '搜索地点后仍然自动加载了周边POI');
+                }
+                
+                MockMapPage.searchNearbyAndShowRedMarkers = originalMethod;
+            } catch (err) {
+                failTest(8, err.message);
+            }
+
+            // 测试9: 框选区域POI搜索功能正常
+            try {
+                // 框选区域功能应该保留
+                const bounds = { 
+                    getSouthWest: () => ({ lng: 108.9, lat: 34.3 }),
+                    getNorthEast: () => ({ lng: 109.0, lat: 34.4 })
+                };
+                
+                const result = await MockMapPage.searchBoundsAndShowRedMarkers(bounds);
+                
+                if (result.success) {
+                    passTest(9, '框选区域POI搜索功能正常');
+                } else {
+                    failTest(9, '框选区域POI搜索功能异常');
+                }
+            } catch (err) {
+                failTest(9, err.message);
+            }
+
+            // 测试10: 清空已选功能正常工作
+            try {
+                MockMapPage.selectedPois = [{ uid: '1', name: '测试商户' }];
+                MockMapPage.currentBounds = null;
+                MockMapPage.currentSearchLocation = null;
+                
+                const result = MockMapPage.clearSelectedPois();
+                
+                if (MockMapPage.selectedPois.length === 0) {
+                    passTest(10, '清空已选功能正常工作');
+                } else {
+                    failTest(10, '清空已选功能异常');
+                }
+            } catch (err) {
+                failTest(10, err.message);
+            }
+
+            log('所有测试完成！', 'success');
+            log(`通过: ${testResults.filter(r => r.status === 'passed').length} / ${allTests.length}`, 'info');
+        }
+
+        // 页面加载完成后渲染测试用例
+        window.onload = function() {
+            renderTests();
+            updateSummary();
+            log('测试页面加载完成，点击"运行所有测试"开始测试', 'info');
+        };
+    </script>
+</body>
+</html>

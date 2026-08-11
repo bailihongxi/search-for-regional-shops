@@ -129,11 +129,6 @@ const MapPage = {
             const result = await BaiduMap.searchLocation(keyword);
             this.currentSearchLocation = result;
             UI.toast(`已定位到：${result.name}`, 'success');
-            
-            // 自动搜索周边1km的POI并显示红点
-            setTimeout(() => {
-                this.searchNearbyAndShowRedMarkers(result.lng, result.lat);
-            }, 500);
         } catch (e) {
             UI.toast('搜索失败：' + e.message, 'error');
             console.error('[MapPage] 地点搜索失败:', e);
@@ -489,13 +484,7 @@ const MapPage = {
                 this.updateSelectedCount();
                 
                 // 重新加载红点（恢复未选中状态）
-                if (this.currentSearchLocation) {
-                    // 搜索地点周边的情况
-                    this.searchNearbyAndShowRedMarkers(
-                        this.currentSearchLocation.lng,
-                        this.currentSearchLocation.lat
-                    );
-                } else if (this.currentBounds) {
+                if (this.currentBounds) {
                     // 框选区域的情况
                     this.searchBoundsAndShowRedMarkers(this.currentBounds);
                 }
